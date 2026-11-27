@@ -34,8 +34,12 @@ async def generate_ai_chat_response(
     user_profile: Optional[Dict[str, Any]] = None,
     api_key_override: Optional[str] = None
 ) -> Dict[str, Any]:
+    # Sanitize user input (prevent buffer overflow and script injection)
+    clean_message = user_message.strip()[:1500]
+    clean_message = re.sub(r'<script.*?>.*?</script>', '', clean_message, flags=re.DOTALL | re.IGNORECASE)
+
     # Determine effective API Key
-    api_key = api_key_override or settings.GEMINI_API_KEY
+    api_key = (api_key_override or settings.GEMINI_API_KEY).strip()
     
     # If Gemini API key is valid, try calling Gemini
     if api_key and genai is not None:
@@ -47,7 +51,7 @@ async def generate_ai_chat_response(
             )
             
             # Format context string
-            context_str = _build_context_prompt(user_message, aqi_context, user_profile)
+            context_str = _build_context_prompt(clean_message, aqi_context, user_profile)
             
             # Format chat history
             gemini_history = []
@@ -74,7 +78,7 @@ async def generate_ai_chat_response(
             print(f"[AI Advisor] Gemini API call fallback triggered: {e}")
 
     # Built-in High Precision Contextual Environmental AI Engine
-    return _generate_expert_contextual_response(user_message, aqi_context, user_profile)
+    return _generate_expert_contextual_response(clean_message, aqi_context, user_profile)
 
 def _build_context_prompt(user_msg: str, aqi_context: Optional[Dict[str, Any]], user_profile: Optional[Dict[str, Any]]) -> str:
     aqi_data = aqi_context or {}

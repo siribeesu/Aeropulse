@@ -1,15 +1,21 @@
 import time
-import httpx
+import asyncio
+import logging
 from typing import Dict, Any, List, Optional
 from datetime import datetime
+from ..config import settings
+from .http_client import get_http_client
 
-# Simple in-memory cache to maintain high responsiveness and prevent rate hammering
+logger = logging.getLogger("aeropulse.air_quality")
+
+# Bounded in-memory cache with thread/async safety
 _CACHE: Dict[str, Dict[str, Any]] = {}
-CACHE_TTL = 900  # 15 minutes
+_CACHE_LOCK = asyncio.Lock()
+MAX_CACHE_ENTRIES = 500
 
 def categorize_aqi(aqi: int) -> tuple[str, str, str]:
     """
-    Returns (Category, Health Description, ColorCode)
+    Returns (Category, Health Description, ColorCode) based on US EPA standards.
     """
     if aqi <= 50:
         return (
@@ -49,16 +55,21 @@ def categorize_aqi(aqi: int) -> tuple[str, str, str]:
         )
 
 async def fetch_real_air_quality(lat: float, lon: float, city_name: str = "Detected Location") -> Dict[str, Any]:
+    """
+    Fetches real-time atmospheric readings from Open-Meteo with caching, connection pooling,
+    exponential retry logic, and fallback resilience.
+    """
     cache_key = f"{round(lat, 2)}_{round(lon, 2)}"
     now = time.time()
     
-    if cache_key in _CACHE:
-        cached_entry = _CACHE[cache_key]
-        if now - cached_entry["timestamp"] < CACHE_TTL:
-            cached_entry["data"]["city"] = city_name
-            return cached_entry["data"]
+    async with _CACHE_LOCK:
+        if cache_key in _CACHE:
+            cached_entry = _CACHE[cache_key]
+            if now - cached_entry["timestamp"] < settings.CACHE_TTL_SECONDS:
+                cached_entry["data"]["city"] = city_name
+                return cached_entry["data"]
 
-    # Open-Meteo Air Quality & Weather API (Free, high precision, real global atmospheric sensors and models)
+    client = get_http_client()
     aq_url = (
         f"https://air-quality-api.open-meteo.com/v1/air-quality?"
         f"latitude={lat}&longitude={lon}&current=us_aqi,pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone"
@@ -69,44 +80,64 @@ async def fetch_real_air_quality(lat: float, lon: float, city_name: str = "Detec
         f"latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code"
     )
 
-    async with httpx.AsyncClient(timeout=10.0) as client:
+    aq_json: Dict[str, Any] = {}
+    weather_json: Dict[str, Any] = {}
+
+    # Retry loop with exponential backoff for network resilience
+    for attempt in range(1, settings.EXTERNAL_API_MAX_RETRIES + 1):
         try:
-            aq_res = await client.get(aq_url)
-            weather_res = await client.get(weather_url)
+            aq_task = client.get(aq_url)
+            weather_task = client.get(weather_url)
+            aq_res, weather_res = await asyncio.gather(aq_task, weather_task)
             
-            aq_json = aq_res.json() if aq_res.status_code == 200 else {}
-            weather_json = weather_res.json() if weather_res.status_code == 200 else {}
+            if aq_res.status_code == 200:
+                aq_json = aq_res.json()
+            if weather_res.status_code == 200:
+                weather_json = weather_res.json()
+                
+            if aq_json and weather_json:
+                break
         except Exception as e:
-            # Fallback realistic baseline if network momentarily fails
-            return _generate_fallback_data(lat, lon, city_name, str(e))
+            logger.warning(f"Atmospheric fetch attempt {attempt} failed: {e}")
+            if attempt < settings.EXTERNAL_API_MAX_RETRIES:
+                await asyncio.sleep(0.5 * (2 ** (attempt - 1)))
+            else:
+                # If cached version exists, return it even if expired (stale-while-revalidate pattern)
+                async with _CACHE_LOCK:
+                    if cache_key in _CACHE:
+                        logger.info("Serving stale cached atmospheric data due to upstream timeout.")
+                        stale_data = _CACHE[cache_key]["data"]
+                        stale_data["city"] = city_name
+                        stale_data["source"] = "Cached Atmospheric Observation (Offline Resilient)"
+                        return stale_data
+                return _generate_fallback_data(lat, lon, city_name, str(e))
 
     curr_aq = aq_json.get("current", {})
     hourly_aq = aq_json.get("hourly", {})
     curr_weather = weather_json.get("current", {})
 
-    # Extract Current Pollutants
-    pm2_5 = curr_aq.get("pm2_5", 35.0) or 35.0
-    pm10 = curr_aq.get("pm10", 60.0) or 60.0
-    no2 = curr_aq.get("nitrogen_dioxide", 25.0) or 25.0
-    so2 = curr_aq.get("sulphur_dioxide", 10.0) or 10.0
-    co = curr_aq.get("carbon_monoxide", 400.0) or 400.0
-    o3 = curr_aq.get("ozone", 30.0) or 30.0
-    
-    # Calculate or retrieve US AQI
+    # Extract Pollutants with safe default guards
+    pm2_5 = curr_aq.get("pm2_5") if curr_aq.get("pm2_5") is not None else 35.0
+    pm10 = curr_aq.get("pm10") if curr_aq.get("pm10") is not None else 60.0
+    no2 = curr_aq.get("nitrogen_dioxide") if curr_aq.get("nitrogen_dioxide") is not None else 25.0
+    so2 = curr_aq.get("sulphur_dioxide") if curr_aq.get("sulphur_dioxide") is not None else 10.0
+    co = curr_aq.get("carbon_monoxide") if curr_aq.get("carbon_monoxide") is not None else 400.0
+    o3 = curr_aq.get("ozone") if curr_aq.get("ozone") is not None else 30.0
+
+    # Retrieve or calculate US AQI
     aqi_us = curr_aq.get("us_aqi")
     if not aqi_us:
-        # standard EPA approximation from PM2.5
         aqi_us = int(min(500, max(15, pm2_5 * 2.2)))
 
     category, health_text, color = categorize_aqi(aqi_us)
 
-    # Determine primary pollutant
+    # Dominant pollutant calculation
     primary_pollutant = "PM2.5"
     if pm10 > pm2_5 * 2.5:
         primary_pollutant = "PM10"
-    elif no2 > 120:
+    elif no2 > 100:
         primary_pollutant = "NO2"
-    elif o3 > 180:
+    elif o3 > 160:
         primary_pollutant = "O3"
 
     # Extract Weather
@@ -114,8 +145,7 @@ async def fetch_real_air_quality(lat: float, lon: float, city_name: str = "Detec
     humidity = curr_weather.get("relative_humidity_2m", 50.0)
     wind_speed = curr_weather.get("wind_speed_10m", 8.0)
     wind_dir = curr_weather.get("wind_direction_10m", 180.0)
-    
-    # Weather description from WMO code
+
     weather_code = curr_weather.get("weather_code", 0)
     condition_map = {
         0: "Clear Sky",
@@ -133,14 +163,13 @@ async def fetch_real_air_quality(lat: float, lon: float, city_name: str = "Detec
     if aqi_us > 180 and "Clear" in condition:
         condition = "Smog / Heavy Haze"
 
-    # Process Hourly Trends (Next 24 hours)
+    # Process 24-Hour Hourly Trajectory
     hourly_times = hourly_aq.get("time", [])
     hourly_pm25 = hourly_aq.get("pm2_5", [])
     hourly_pm10 = hourly_aq.get("pm10", [])
     hourly_aqi_list = hourly_aq.get("us_aqi", [])
 
     hourly_trends: List[Dict[str, Any]] = []
-    # Identify lowest pollution hour for safe ventilation
     best_hour_idx = -1
     lowest_pm25 = 999999.0
 
@@ -172,8 +201,7 @@ async def fetch_real_air_quality(lat: float, lon: float, city_name: str = "Detec
             "safe_for_ventilation": is_safe_ventilation
         })
 
-    # Safe ventilation window evaluation
-    safe_window = {}
+    # Ventilation Window Calculation
     if best_hour_idx != -1 and best_hour_idx < len(hourly_times):
         best_time_str = hourly_times[best_hour_idx].split("T")[-1]
         best_aqi = hourly_aqi_list[best_hour_idx] if best_hour_idx < len(hourly_aqi_list) and hourly_aqi_list[best_hour_idx] else int(lowest_pm25 * 2)
@@ -189,16 +217,15 @@ async def fetch_real_air_quality(lat: float, lon: float, city_name: str = "Detec
         }
     else:
         safe_window = {
-            "recommended_time": "14:00 - 16:00",
+            "recommended_time": "14:00 - 15:30",
             "expected_pm25": round(pm2_5 * 0.8, 1),
             "expected_aqi": int(aqi_us * 0.8),
             "is_advisable": aqi_us < 120,
             "advice": "Mid-afternoon solar heating typically aids atmospheric dispersion."
         }
 
-    # 7-day Daily Trends aggregation
+    # Process 7-Day Outlook
     daily_trends = []
-    days_map = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     for day_offset in range(7):
         chunk_start = day_offset * 24
         chunk_end = chunk_start + 24
@@ -208,7 +235,6 @@ async def fetch_real_air_quality(lat: float, lon: float, city_name: str = "Detec
         avg_aq = int(sum(chunk_aqi) / len(chunk_aqi)) if chunk_aqi else aqi_us
         max_p = round(max(chunk_p25), 1) if chunk_p25 else pm2_5
         
-        date_obj = datetime.utcnow()
         day_date = datetime.fromtimestamp(now + day_offset * 86400)
         day_name = day_date.strftime("%a")
         cat, _, _ = categorize_aqi(avg_aq)
@@ -221,7 +247,7 @@ async def fetch_real_air_quality(lat: float, lon: float, city_name: str = "Detec
             "max_pm2_5": max_p
         })
 
-    # Contextual alerts
+    # Contextual Actionable Alerts
     alerts = []
     if aqi_us > 200:
         alerts.append({
@@ -264,22 +290,22 @@ async def fetch_real_air_quality(lat: float, lon: float, city_name: str = "Detec
         "longitude": lon,
         "timestamp": datetime.utcnow().isoformat(),
         "pollutants": {
-            "pm2_5": round(pm2_5, 1),
-            "pm10": round(pm10, 1),
-            "no2": round(no2, 1),
-            "so2": round(so2, 1),
-            "co": round(co, 1),
-            "o3": round(o3, 1),
-            "aqi_us": aqi_us,
+            "pm2_5": round(float(pm2_5), 1),
+            "pm10": round(float(pm10), 1),
+            "no2": round(float(no2), 1),
+            "so2": round(float(so2), 1),
+            "co": round(float(co), 1),
+            "o3": round(float(o3), 1),
+            "aqi_us": int(aqi_us),
             "aqi_category": category,
             "primary_pollutant": primary_pollutant,
             "health_recommendation": health_text
         },
         "weather": {
-            "temperature": round(temperature, 1),
-            "humidity": round(humidity, 1),
-            "wind_speed": round(wind_speed, 1),
-            "wind_direction_deg": round(wind_dir, 1),
+            "temperature": round(float(temperature), 1),
+            "humidity": round(float(humidity), 1),
+            "wind_speed": round(float(wind_speed), 1),
+            "wind_direction_deg": round(float(wind_dir), 1),
             "weather_condition": condition
         },
         "hourly_trends": hourly_trends,
@@ -289,11 +315,17 @@ async def fetch_real_air_quality(lat: float, lon: float, city_name: str = "Detec
         "source": "Open-Meteo Global Atmospheric Sensors"
     }
 
-    _CACHE[cache_key] = {"data": data, "timestamp": now}
+    async with _CACHE_LOCK:
+        if len(_CACHE) >= MAX_CACHE_ENTRIES:
+            # Purge oldest 20% entries
+            oldest_keys = sorted(_CACHE.keys(), key=lambda k: _CACHE[k]["timestamp"])[:100]
+            for k in oldest_keys:
+                _CACHE.pop(k, None)
+        _CACHE[cache_key] = {"data": data, "timestamp": now}
+
     return data
 
 def _generate_fallback_data(lat: float, lon: float, city_name: str, error_msg: str) -> Dict[str, Any]:
-    # Resilient realistic snapshot
     return {
         "city": city_name,
         "country": "",
@@ -344,9 +376,9 @@ def _generate_fallback_data(lat: float, lon: float, city_name: str, error_msg: s
                 "id": "alert-fallback",
                 "type": "warning",
                 "title": "Air Quality Advisory",
-                "message": f"Air Quality is currently in the Poor category ({158} AQI). Sensitive individuals should avoid outdoor cardio.",
+                "message": "Air Quality is currently in the Poor category (158 AQI). Sensitive individuals should avoid outdoor cardio.",
                 "action": "Close windows and use air purifiers."
             }
         ],
-        "source": "AeroPulse Atmospheric Sensor Gateway"
+        "source": "AeroPulse Atmospheric Sensor Gateway (Resilience Mode)"
     }

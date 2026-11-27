@@ -114,6 +114,41 @@ export const IndoorAirView: React.FC<IndoorAirViewProps> = ({ airData }) => {
           Under-sizing an air purifier leaves dangerous fine particulates in the room. Calculate the exact Clean Air Delivery Rate (CADR in CFM and m³/h) required for 4 to 5 Air Changes per Hour (ACH).
         </p>
 
+        {/* Room Presets */}
+        <div className="flex items-center gap-2 overflow-x-auto pt-3 text-xs">
+          <span className="text-[11px] font-bold text-emerald-300 uppercase tracking-wider shrink-0">
+            Room Presets:
+          </span>
+          <button
+            type="button"
+            onClick={() => { setRoomLength(10); setRoomWidth(10); setCeilingHeight(9); }}
+            className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-emerald-100 font-semibold border border-white/15 transition shrink-0"
+          >
+            Nursery / Study (10×10 ft)
+          </button>
+          <button
+            type="button"
+            onClick={() => { setRoomLength(14); setRoomWidth(12); setCeilingHeight(9); }}
+            className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-emerald-100 font-semibold border border-white/15 transition shrink-0"
+          >
+            Master Bedroom (14×12 ft)
+          </button>
+          <button
+            type="button"
+            onClick={() => { setRoomLength(20); setRoomWidth(16); setCeilingHeight(9); }}
+            className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-emerald-100 font-semibold border border-white/15 transition shrink-0"
+          >
+            Living Room (20×16 ft)
+          </button>
+          <button
+            type="button"
+            onClick={() => { setRoomLength(28); setRoomWidth(18); setCeilingHeight(10); setAch(5); }}
+            className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-emerald-100 font-semibold border border-white/15 transition shrink-0"
+          >
+            Open Living/Dining (28×18 ft)
+          </button>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
           <div>
             <label className="text-xs font-semibold text-emerald-200 block mb-1">Room Length (ft)</label>

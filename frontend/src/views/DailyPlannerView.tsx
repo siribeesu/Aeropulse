@@ -13,7 +13,9 @@ import {
   Leaf, 
   ShieldCheck, 
   Printer, 
-  Share2 
+  Share2,
+  Copy,
+  Check
 } from 'lucide-react';
 import { AirQualityData, UserProfile, DailyRoutine } from '../types';
 import { api } from '../api';
@@ -30,6 +32,19 @@ export const DailyPlannerView: React.FC<DailyPlannerViewProps> = ({
   const [routine, setRoutine] = useState<DailyRoutine | null>(null);
   const [loading, setLoading] = useState(false);
   const [selectedOccupation, setSelectedOccupation] = useState(userProfile?.occupation || 'Working Professional');
+  const [copiedRoutine, setCopiedRoutine] = useState(false);
+
+  const handleCopyRoutine = () => {
+    if (!routine) return;
+    const text = `AeroPulse Daily Clean-Air Routine for ${routine.city} (${routine.aqi} AQI - ${routine.aqi_category})\n\n` +
+      `🌅 Morning (${routine.morning.best_time}):\n${routine.morning.title}\n${routine.morning.recommendation}\nEco Tip: ${routine.morning.eco_tip}\n\n` +
+      `☀️ Afternoon (${routine.afternoon.best_time}):\n${routine.afternoon.title}\n${routine.afternoon.recommendation}\nEco Tip: ${routine.afternoon.eco_tip}\n\n` +
+      `🌆 Evening (${routine.evening.best_time}):\n${routine.evening.title}\n${routine.evening.recommendation}\nEco Tip: ${routine.evening.eco_tip}\n\n` +
+      `🌙 Night (${routine.night.best_time}):\n${routine.night.title}\n${routine.night.recommendation}\nEco Tip: ${routine.night.eco_tip}`;
+    navigator.clipboard.writeText(text);
+    setCopiedRoutine(true);
+    setTimeout(() => setCopiedRoutine(false), 2500);
+  };
 
   const fetchRoutine = async () => {
     setLoading(true);
@@ -203,13 +218,23 @@ export const DailyPlannerView: React.FC<DailyPlannerViewProps> = ({
               ))}
             </ul>
           </div>
-          <button
-            onClick={() => window.print()}
-            className="px-3.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 flex items-center gap-1.5 transition shrink-0"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            Print Daily Routine
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleCopyRoutine}
+              className="px-3.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 flex items-center gap-1.5 transition shrink-0"
+              title="Copy formatted schedule to clipboard"
+            >
+              {copiedRoutine ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-slate-500" />}
+              <span>{copiedRoutine ? 'Copied!' : 'Copy Schedule'}</span>
+            </button>
+            <button
+              onClick={() => window.print()}
+              className="px-3.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 flex items-center gap-1.5 transition shrink-0"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              Print Routine
+            </button>
+          </div>
         </div>
       )}
 

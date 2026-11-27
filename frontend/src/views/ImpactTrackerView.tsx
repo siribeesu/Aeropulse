@@ -206,6 +206,41 @@ export const ImpactTrackerView: React.FC<ImpactTrackerViewProps> = ({ userProfil
           </p>
         </div>
 
+        {/* Quick Commute Presets */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider shrink-0">
+            Quick Scenarios:
+          </span>
+          <button
+            type="button"
+            onClick={() => { setBaselineMode('Petrol Car'); setNewMode('Metro / Train'); setDistanceKm(15); setTripsPerWeek(5); }}
+            className="px-3 py-1.5 rounded-xl font-semibold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 transition shrink-0"
+          >
+            Subway/Metro (15 km)
+          </button>
+          <button
+            type="button"
+            onClick={() => { setBaselineMode('Petrol Car'); setNewMode('Bicycle / Walk'); setDistanceKm(5); setTripsPerWeek(5); }}
+            className="px-3 py-1.5 rounded-xl font-semibold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 transition shrink-0"
+          >
+            Cycling / Walk (5 km)
+          </button>
+          <button
+            type="button"
+            onClick={() => { setBaselineMode('Petrol Car'); setNewMode('Carpool (2 riders)'); setDistanceKm(22); setTripsPerWeek(5); }}
+            className="px-3 py-1.5 rounded-xl font-semibold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 transition shrink-0"
+          >
+            Carpooling (22 km)
+          </button>
+          <button
+            type="button"
+            onClick={() => { setBaselineMode('Petrol Car'); setNewMode('Avoided Trip'); setDistanceKm(20); setTripsPerWeek(2); }}
+            className="px-3 py-1.5 rounded-xl font-semibold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 transition shrink-0"
+          >
+            Remote Work (2 days/wk)
+          </button>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <label className="text-xs font-semibold text-slate-700 block mb-1">Baseline Commute Mode</label>

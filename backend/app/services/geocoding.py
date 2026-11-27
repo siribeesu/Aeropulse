@@ -1,5 +1,8 @@
-import httpx
+import logging
 from typing import List, Dict, Any
+from .http_client import get_http_client
+
+logger = logging.getLogger("aeropulse.geocoding")
 
 POPULAR_CITIES = [
     {"name": "New Delhi", "country": "India", "latitude": 28.6139, "longitude": 77.2090, "admin1": "Delhi"},
@@ -19,25 +22,25 @@ async def search_cities(query: str) -> List[Dict[str, Any]]:
         return POPULAR_CITIES[:6]
 
     url = f"https://geocoding-api.open-meteo.com/v1/search?name={query}&count=8&language=en&format=json"
+    client = get_http_client()
     try:
-        async with httpx.AsyncClient(timeout=6.0) as client:
-            res = await client.get(url)
-            if res.status_code == 200:
-                data = res.json()
-                results = data.get("results", [])
-                formatted = []
-                for item in results:
-                    formatted.append({
-                        "name": item.get("name"),
-                        "country": item.get("country", ""),
-                        "admin1": item.get("admin1", ""),
-                        "latitude": item.get("latitude"),
-                        "longitude": item.get("longitude"),
-                        "timezone": item.get("timezone", "UTC")
-                    })
-                return formatted if formatted else [c for c in POPULAR_CITIES if query.lower() in c["name"].lower()]
-    except Exception:
-        pass
+        res = await client.get(url)
+        if res.status_code == 200:
+            data = res.json()
+            results = data.get("results", [])
+            formatted = []
+            for item in results:
+                formatted.append({
+                    "name": item.get("name"),
+                    "country": item.get("country", ""),
+                    "admin1": item.get("admin1", ""),
+                    "latitude": item.get("latitude"),
+                    "longitude": item.get("longitude"),
+                    "timezone": item.get("timezone", "UTC")
+                })
+            return formatted if formatted else [c for c in POPULAR_CITIES if query.lower() in c["name"].lower()]
+    except Exception as e:
+        logger.warning(f"Geocoding network search error: {e}")
     
     # Fallback to local filter
     return [c for c in POPULAR_CITIES if query.lower() in c["name"].lower() or query.lower() in c["country"].lower()]
