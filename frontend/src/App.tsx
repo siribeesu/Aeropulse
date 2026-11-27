@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
 import { Sidebar, NavTab } from './components/Sidebar';
 import { AlertsBanner } from './components/AlertsBanner';
@@ -7,17 +7,15 @@ import { SettingsModal } from './components/SettingsModal';
 import { CompareModal } from './components/CompareModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
-// Eagerly loaded views
+// All views are bundled directly into the application to guarantee instant, 100% reliable tab switching with zero stale chunk 404 errors across deployments
+import { LandingPageView } from './views/LandingPageView';
 import { DashboardView } from './views/DashboardView';
-
-// Lazily loaded views with code-splitting
-const LandingPageView = lazy(() => import('./views/LandingPageView').then(m => ({ default: m.LandingPageView })));
-const AIAssistantView = lazy(() => import('./views/AIAssistantView').then(m => ({ default: m.AIAssistantView })));
-const DailyPlannerView = lazy(() => import('./views/DailyPlannerView').then(m => ({ default: m.DailyPlannerView })));
-const IndoorAirView = lazy(() => import('./views/IndoorAirView').then(m => ({ default: m.IndoorAirView })));
-const SustainableLivingView = lazy(() => import('./views/SustainableLivingView').then(m => ({ default: m.SustainableLivingView })));
-const ImpactTrackerView = lazy(() => import('./views/ImpactTrackerView').then(m => ({ default: m.ImpactTrackerView })));
-const CommunityView = lazy(() => import('./views/CommunityView').then(m => ({ default: m.CommunityView })));
+import { AIAssistantView } from './views/AIAssistantView';
+import { DailyPlannerView } from './views/DailyPlannerView';
+import { IndoorAirView } from './views/IndoorAirView';
+import { SustainableLivingView } from './views/SustainableLivingView';
+import { ImpactTrackerView } from './views/ImpactTrackerView';
+import { CommunityView } from './views/CommunityView';
 
 import { AirQualityData, UserProfile } from './types';
 import { api } from './api';
@@ -74,8 +72,14 @@ export const App: React.FC = () => {
     }
   };
 
-  // Initial Boot
+  // Initial Boot & Stale Asset Preload Recovery
   useEffect(() => {
+    const handlePreloadError = () => {
+      console.warn('Vite asset preload error detected, refreshing page...');
+      window.location.reload();
+    };
+    window.addEventListener('vite:preloadError', handlePreloadError);
+
     const init = async () => {
       const prof = await loadProfile();
       const city = prof?.city || 'New Delhi';
@@ -84,6 +88,10 @@ export const App: React.FC = () => {
       await loadAirQuality(city, lat, lon);
     };
     init();
+
+    return () => {
+      window.removeEventListener('vite:preloadError', handlePreloadError);
+    };
   }, []);
 
   const handleSelectCity = (cityName: string, lat: number, lon: number) => {
@@ -138,21 +146,13 @@ export const App: React.FC = () => {
 
       {/* Render EITHER Landing Page OR App Workspace */}
       {currentTab === 'landing' ? (
-        <Suspense
-          fallback={
-            <div className="min-h-screen flex items-center justify-center">
-              <RefreshCw className="w-7 h-7 animate-spin text-emerald-600" />
-            </div>
-          }
-        >
-          <LandingPageView
-            airData={airData}
-            userProfile={userProfile}
-            onLaunchDashboard={() => setCurrentTab('dashboard')}
-            onOpenAssistant={() => setCurrentTab('assistant')}
-            onOpenOnboarding={() => setShowOnboarding(true)}
-          />
-        </Suspense>
+        <LandingPageView
+          airData={airData}
+          userProfile={userProfile}
+          onLaunchDashboard={() => setCurrentTab('dashboard')}
+          onOpenAssistant={() => setCurrentTab('assistant')}
+          onOpenOnboarding={() => setShowOnboarding(true)}
+        />
       ) : (
         <>
           {/* Top Navigation Bar */}
@@ -231,13 +231,7 @@ export const App: React.FC = () => {
                 )}
 
                 {airData && (
-                  <Suspense
-                    fallback={
-                      <div className="min-h-[400px] flex items-center justify-center">
-                        <RefreshCw className="w-6 h-6 animate-spin text-emerald-600" />
-                      </div>
-                    }
-                  >
+                  <>
                     {currentTab === 'dashboard' && (
                       <DashboardView
                         airData={airData}
@@ -287,7 +281,7 @@ export const App: React.FC = () => {
                         airData={airData}
                       />
                     )}
-                  </Suspense>
+                  </>
                 )}
 
               </ErrorBoundary>
