@@ -305,15 +305,32 @@ docker compose down
 
 ## ☁️ Production Cloud Deployment Guide
 
-### Deploying Frontend (Vercel / Netlify / Cloudflare Pages)
-1. Link your GitHub repository `https://github.com/siribeesu/Aeropulse`.
-2. Configure build settings:
-   - **Root Directory**: `frontend`
-   - **Build Command**: `npm run build`
-   - **Output Directory**: `dist`
-3. Add a rewrite rule for API calls in `vercel.json` or `netlify.toml` pointing `/api/(.*)` to your hosted backend URL.
+### Deploying on Vercel (Two Turnkey Options)
 
-### Deploying Backend (Render / Railway / Fly.io / AWS)
+AeroPulse is fully pre-configured for Vercel deployment with root `vercel.json`, `api/index.py` serverless routing, and `frontend/vercel.json` SPA fallbacks.
+
+#### Option A: Full All-in-One Monorepo on Vercel (Recommended)
+This deploys the complete React 19 frontend and the Python FastAPI backend together on Vercel serverless:
+1. Go to [Vercel Dashboard](https://vercel.com/dashboard) and click **"Add New Project"**.
+2. Select and import the GitHub repository **`https://github.com/siribeesu/Aeropulse`**.
+3. **Leave Root Directory as `./` (default)**. Vercel will automatically read `vercel.json`:
+   - Builds frontend assets into `frontend/dist`.
+   - Provisions `api/index.py` as an ASGI Python Serverless Function.
+   - Routes `/api/*` requests to the serverless function and all other routes to the SPA.
+4. Add Environment Variables (under **Settings > Environment Variables**):
+   - `ENVIRONMENT`: `production`
+   - `GEMINI_API_KEY`: *(Optional)* Your Google Gemini API Key for LLM advice.
+5. Click **"Deploy"**! Your application will be live with high availability and global CDN caching.
+
+#### Option B: Frontend-Only on Vercel (Connected to Dedicated Backend)
+If you prefer running the backend on a dedicated VPS/Render/Railway container:
+1. Import `https://github.com/siribeesu/Aeropulse` on Vercel.
+2. In Project Settings, set **Root Directory** to `frontend`.
+3. Add Environment Variable:
+   - `VITE_API_BASE_URL`: `https://your-backend-api.com` (e.g., Render/Railway URL)
+4. Click **Deploy**. Vercel will build Vite and serve the app with `frontend/vercel.json` SPA routing.
+
+### Deploying Backend on Render / Railway / Fly.io / AWS
 1. Deploy from the root or `backend` folder.
 2. Build command: `pip install -r backend/requirements.txt`
 3. Start command: `python -m uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT`

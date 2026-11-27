@@ -32,8 +32,9 @@ class Settings:
     RATE_LIMIT_ENABLED: bool = os.getenv("RATE_LIMIT_ENABLED", "True").lower() == "true"
     RATE_LIMIT_REQUESTS_PER_MINUTE: int = int(os.getenv("RATE_LIMIT_REQUESTS_PER_MINUTE", "120"))
     
-    # Database
-    DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR}/aeropulse.db")
+    # Database (uses /tmp on Vercel serverless to support read-only filesystem)
+    _default_db_path = "/tmp/aeropulse.db" if os.getenv("VERCEL") else f"{BASE_DIR}/aeropulse.db"
+    DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{_default_db_path}")
     
     # Server
     HOST: str = os.getenv("HOST", "0.0.0.0" if ENVIRONMENT == "production" else "127.0.0.1")
