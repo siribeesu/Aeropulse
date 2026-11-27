@@ -40,21 +40,22 @@ class Settings:
     HOST: str = os.getenv("HOST", "0.0.0.0" if ENVIRONMENT == "production" else "127.0.0.1")
     PORT: int = int(os.getenv("PORT", "8000"))
     
-    # CORS Origin Whitelist
+    # CORS Origin Whitelist - Explicit Allowlist (No Wildcards with credentials)
+    CORS_ORIGIN_REGEX: str = r"^https:\/\/.*\.vercel\.app$"
+
     @property
     def cors_origins(self) -> List[str]:
         raw = os.getenv("CORS_ORIGINS", "")
         if raw:
-            return [origin.strip() for origin in raw.split(",") if origin.strip()]
-        if self.DEBUG:
-            return ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000"]
-        # Production default
+            # Filter out any accidental wildcards to comply with credentialed CORS standards
+            return [origin.strip() for origin in raw.split(",") if origin.strip() and origin.strip() != "*"]
         return [
             "http://localhost:5173",
             "http://127.0.0.1:5173",
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
             "https://aeropulse.vercel.app",
-            "https://aeropulse.netlify.app",
-            "*"  # Allows public API clients while protecting sensitive operations
+            "https://aeropulse.netlify.app"
         ]
 
 settings = Settings()

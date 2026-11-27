@@ -6,6 +6,7 @@ from ..database import get_db
 from ..models import ImpactLog
 from ..schemas import ImpactCalculateRequest, ImpactCalculationResult, ImpactLogCreate
 from ..services.impact_calculator import calculate_environmental_impact, EMISSION_FACTORS
+from .user import get_or_create_session_id
 
 router = APIRouter(prefix="/impact", tags=["Environmental Impact Tracker"])
 
@@ -22,8 +23,11 @@ def calculate_impact(req: ImpactCalculateRequest):
     return ImpactCalculationResult(**result)
 
 @router.get("/summary")
-def get_impact_summary(db: Session = Depends(get_db)):
-    logs = db.query(ImpactLog).filter(ImpactLog.user_id == "default_user").all()
+def get_impact_summary(
+    session_id: str = Depends(get_or_create_session_id),
+    db: Session = Depends(get_db)
+):
+    logs = db.query(ImpactLog).filter(ImpactLog.user_id == session_id).all()
     
     total_co2 = sum(log.co2_avoided_kg for log in logs)
     total_fuel = sum(log.fuel_saved_liters for log in logs)
@@ -64,12 +68,19 @@ def get_impact_summary(db: Session = Depends(get_db)):
     }
 
 @router.get("/logs")
-def get_user_logs(db: Session = Depends(get_db)):
-    logs = db.query(ImpactLog).order_by(ImpactLog.created_at.desc()).all()
+def get_user_logs(
+    session_id: str = Depends(get_or_create_session_id),
+    db: Session = Depends(get_db)
+):
+    logs = db.query(ImpactLog).filter(ImpactLog.user_id == session_id).order_by(ImpactLog.created_at.desc()).all()
     return {"logs": logs}
 
 @router.post("/logs")
-def create_impact_log(item: ImpactLogCreate, db: Session = Depends(get_db)):
+def create_impact_log(
+    item: ImpactLogCreate,
+    session_id: str = Depends(get_or_create_session_id),
+    db: Session = Depends(get_db)
+):
     # Calculate savings for this specific trip
     baseline_factor = EMISSION_FACTORS.get(item.baseline_mode, 0.192)
     new_factor = EMISSION_FACTORS.get(item.new_mode, 0.028)
@@ -80,7 +91,7 @@ def create_impact_log(item: ImpactLogCreate, db: Session = Depends(get_db)):
     money_saved = fuel_saved * 1.25
 
     new_log = ImpactLog(
-        user_id="default_user",
+        user_id=session_id,
         action_type=item.action_type,
         distance_km=item.distance_km,
         baseline_mode=item.baseline_mode,

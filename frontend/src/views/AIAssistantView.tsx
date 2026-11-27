@@ -445,21 +445,25 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
           handleSend();
         }}
         className="flex gap-2"
+        role="search"
+        aria-label="Ask Aura advisor"
       >
         <input
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask Aura anything about smog, masks, windows, exercise, purifiers, or commuting..."
+          aria-label="Ask Aura about air quality, routines, or indoor protection"
           className="flex-1 px-4 py-3 text-xs sm:text-sm bg-white border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-xs text-slate-800 placeholder-slate-400"
         />
         <button
           type="submit"
           disabled={!input.trim() || loading}
+          aria-label="Send question to Aura"
           className="px-5 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-200 text-white disabled:text-slate-400 font-bold text-xs sm:text-sm rounded-2xl shadow-md shadow-emerald-600/20 transition flex items-center gap-2 shrink-0 active:scale-98"
         >
           <span>Ask</span>
-          <Send className="w-4 h-4" />
+          <Send className="w-4 h-4" aria-hidden="true" />
         </button>
       </form>
 

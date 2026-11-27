@@ -55,14 +55,15 @@ app.add_middleware(RateLimitMiddleware)
 # 4. GZip Response Compression (> 1000 bytes)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
-# 5. CORS Middleware
+# 5. CORS Middleware with Explicit Allowlist
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
+    allow_origin_regex=settings.CORS_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
-    expose_headers=["X-Response-Time-Ms"]
+    expose_headers=["X-Response-Time-Ms", "X-Session-ID"]
 )
 
 # Include API Routers (supporting both /api and unprefixed paths for Vercel service rewrites)

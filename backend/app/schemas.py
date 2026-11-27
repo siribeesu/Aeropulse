@@ -1,47 +1,45 @@
 from typing import List, Optional, Dict, Any
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 class UserProfileBase(BaseModel):
-    name: str = "Resident"
-    city: str = "New Delhi"
-    latitude: float = 28.6139
-    longitude: float = 77.2090
-    age_group: str = "26-40"
-    occupation: str = "Working Professional"
-    transport_mode: str = "Petrol/Diesel Car"
-    typical_outdoor_activity: str = "Daily Commute"
-    household_type: str = "Apartment close to main road"
-    budget_preference: str = "Moderate"
-    vulnerable_members: str = "children,elderly"
-    main_concerns: str = "Winter smog, child respiratory safety, indoor air"
-    api_key_override: Optional[str] = ""
+    name: str = Field(default="Resident", max_length=100)
+    city: str = Field(default="New Delhi", max_length=100)
+    latitude: float = Field(default=28.6139, ge=-90.0, le=90.0)
+    longitude: float = Field(default=77.2090, ge=-180.0, le=180.0)
+    age_group: str = Field(default="26-40", max_length=50)
+    occupation: str = Field(default="Working Professional", max_length=100)
+    transport_mode: str = Field(default="Petrol/Diesel Car", max_length=100)
+    typical_outdoor_activity: str = Field(default="Daily Commute", max_length=100)
+    household_type: str = Field(default="Apartment close to main road", max_length=100)
+    budget_preference: str = Field(default="Moderate", max_length=50)
+    vulnerable_members: str = Field(default="children,elderly", max_length=200)
+    main_concerns: str = Field(default="Winter smog, child respiratory safety, indoor air", max_length=300)
 
 class UserProfileCreate(UserProfileBase):
     pass
 
 class UserProfileOut(UserProfileBase):
     id: str
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class AirPollutantData(BaseModel):
-    pm2_5: float
-    pm10: float
-    no2: float
-    so2: float
-    co: float
-    o3: float
-    aqi_us: int
+    pm2_5: float = Field(..., ge=0.0)
+    pm10: float = Field(..., ge=0.0)
+    no2: float = Field(..., ge=0.0)
+    so2: float = Field(..., ge=0.0)
+    co: float = Field(..., ge=0.0)
+    o3: float = Field(..., ge=0.0)
+    aqi_us: int = Field(..., ge=0, le=1000)
     aqi_category: str
     primary_pollutant: str
     health_recommendation: str
 
 class WeatherData(BaseModel):
     temperature: float
-    humidity: float
-    wind_speed: float
+    humidity: float = Field(..., ge=0.0, le=100.0)
+    wind_speed: float = Field(..., ge=0.0)
     weather_condition: str
-    wind_direction_deg: Optional[float] = 0.0
+    wind_direction_deg: Optional[float] = Field(default=0.0, ge=0.0, le=360.0)
 
 class HourlyTrend(BaseModel):
     time: str
@@ -69,94 +67,92 @@ class AirQualityResponse(BaseModel):
     daily_trends: List[DailyTrend]
     safe_window_today: Dict[str, Any]
     alerts: List[Dict[str, Any]]
-    source: str = "Open-Meteo Global Air Quality API (Real-time)"
+    source: str
+    is_live_sensor: bool = True
+    confidence_note: Optional[str] = None
 
-class ChatMessage(BaseModel):
-    role: str # "user" or "assistant"
-    content: str
-    timestamp: Optional[str] = None
-    structured_data: Optional[Dict[str, Any]] = None
+class ChatMessageItem(BaseModel):
+    role: str = Field(..., pattern=r'^(user|assistant|system)$')
+    content: str = Field(..., max_length=3000)
 
 class ChatRequest(BaseModel):
-    message: str
-    conversation_history: Optional[List[ChatMessage]] = []
-    location: Optional[Dict[str, Any]] = None
+    message: str = Field(..., min_length=1, max_length=1500)
+    conversation_history: Optional[List[ChatMessageItem]] = Field(default_factory=list)
     aqi_context: Optional[Dict[str, Any]] = None
     user_profile: Optional[Dict[str, Any]] = None
 
 class ChatResponse(BaseModel):
     reply: str
-    structured_explanation: Optional[Dict[str, str]] = None  # current_situation, identified_risk, recommended_action, expected_benefit, environmental_impact
-    suggested_followups: List[str] = []
-    medical_disclaimer: str = "Notice: This assistant provides environmental precautions, not medical diagnoses. For severe breathing difficulty, wheezing, or chest tightness, seek immediate medical consultation."
+    structured_explanation: Optional[Dict[str, str]] = None
+    suggested_followups: Optional[List[str]] = Field(default_factory=list)
+    medical_disclaimer: str
 
-class RoutineGenerateRequest(BaseModel):
-    city: str
-    latitude: float
-    longitude: float
+class RoutineRequest(BaseModel):
+    city: str = Field(default="New Delhi", max_length=100)
+    latitude: float = Field(default=28.6139, ge=-90.0, le=90.0)
+    longitude: float = Field(default=77.2090, ge=-180.0, le=180.0)
     user_profile: Optional[Dict[str, Any]] = None
-    date: Optional[str] = None
-
-class RoutineItem(BaseModel):
-    title: str
-    recommendation: str
-    outdoor_advisable: bool
-    best_time: str
-    protection_tier: str
-    eco_tip: str
-
-class DailyRoutineResponse(BaseModel):
-    date: str
-    city: str
-    aqi: int
-    aqi_category: str
-    morning: RoutineItem
-    afternoon: RoutineItem
-    evening: RoutineItem
-    night: RoutineItem
-    personalized_notes: List[str]
 
 class ImpactCalculateRequest(BaseModel):
-    action_type: str # public_transit, carpool, cycling, avoided_trip, energy_saving
-    distance_km: float
-    trips_per_week: Optional[int] = 5
-    baseline_mode: Optional[str] = "Petrol Car" # Petrol Car, Diesel Car, Two-Wheeler, Single Driver
-    new_mode: Optional[str] = "Metro" # Metro, Bus, Carpool (2 ppl), Bicycle, Walk, EV, Remote Work
-    electricity_kwh_reduced_monthly: Optional[float] = 0.0
+    action_type: str = Field(default="transit_shift", max_length=50)
+    distance_km: float = Field(..., ge=0.1, le=500.0)
+    trips_per_week: int = Field(default=5, ge=1, le=14)
+    baseline_mode: str = Field(default="Petrol Car", max_length=50)
+    new_mode: str = Field(default="Metro / Train", max_length=50)
+    electricity_kwh_reduced_monthly: float = Field(default=0.0, ge=0.0, le=10000.0)
 
 class ImpactCalculationResult(BaseModel):
     co2_avoided_kg_per_week: float
     co2_avoided_kg_per_year: float
     fuel_saved_liters_per_year: float
     money_saved_per_year: float
+    distance_covered_sustainably_weekly: float
     personal_sustainability_score: int
     equivalent_trees_planted: float
-    emission_factors_used: Dict[str, Any]
+    emission_factors_used: Dict[str, str]
     distinction_note: str
 
 class ImpactLogCreate(BaseModel):
-    action_type: str
-    distance_km: float
-    baseline_mode: str
-    new_mode: str
-    notes: Optional[str] = ""
+    action_type: str = Field(..., max_length=50)
+    distance_km: float = Field(default=0.0, ge=0.0, le=1000.0)
+    baseline_mode: str = Field(default="Petrol Car", max_length=50)
+    new_mode: str = Field(default="Metro/Bus", max_length=50)
+    electricity_kwh_reduced: float = Field(default=0.0, ge=0.0)
+    notes: Optional[str] = Field(default="", max_length=300)
 
 class CommunityReportCreate(BaseModel):
-    city: str
-    location_name: str
-    latitude: float
-    longitude: float
-    incident_type: str
-    description: str
-    severity: str = "Moderate"
-    privacy_level: str = "Anonymous"
-    image_url: Optional[str] = ""
+    city: str = Field(..., max_length=100)
+    location_name: str = Field(..., min_length=2, max_length=150)
+    latitude: float = Field(..., ge=-90.0, le=90.0)
+    longitude: float = Field(..., ge=-180.0, le=180.0)
+    incident_type: str = Field(..., max_length=100)
+    description: str = Field(..., min_length=5, max_length=500)
+    severity: str = Field(default="Moderate", max_length=50)
+    privacy_level: str = Field(default="Anonymous", max_length=50)
+    image_url: Optional[str] = Field(default="", max_length=500)
 
 class CommunityReportOut(CommunityReportCreate):
     id: int
     user_id: str
     upvotes: int
     status: str
-    created_at: str
-    class Config:
-        from_attributes = True
+    created_at: Any
+    model_config = ConfigDict(from_attributes=True)
+
+class RoutineGenerateRequest(BaseModel):
+    city: str = Field(..., max_length=100)
+    latitude: float = Field(..., ge=-90.0, le=90.0)
+    longitude: float = Field(..., ge=-180.0, le=180.0)
+    user_profile: Optional[Dict[str, Any]] = None
+
+class DailyRoutineResponse(BaseModel):
+    date: str
+    city: str
+    aqi: int
+    aqi_category: str
+    morning: Dict[str, Any]
+    afternoon: Dict[str, Any]
+    evening: Dict[str, Any]
+    night: Dict[str, Any]
+    personalized_notes: List[str] = Field(default_factory=list)
+

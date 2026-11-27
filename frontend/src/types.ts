@@ -80,7 +80,6 @@ export interface UserProfile {
   budget_preference: string;
   vulnerable_members: string;
   main_concerns: string;
-  api_key_override?: string;
 }
 
 export interface StructuredExplanation {

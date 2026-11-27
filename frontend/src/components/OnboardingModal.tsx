@@ -44,6 +44,17 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     main_concerns: currentProfile?.main_concerns || 'Winter smog, child respiratory safety, indoor air'
   });
 
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleFinish = () => {
@@ -92,7 +103,12 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+    <div 
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="onboarding-modal-title"
+    >
       <div className="bg-white rounded-3xl shadow-2xl max-w-xl w-full border border-slate-100 overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
         
         {/* Header */}
@@ -102,9 +118,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <Sparkles className="w-4 h-4 text-emerald-300" />
               <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-200">Personalization Wizard</span>
             </div>
-            <h3 className="text-lg font-bold text-white mt-0.5">Tailor Your Clean-Air Companion</h3>
+            <h3 id="onboarding-modal-title" className="text-lg font-bold text-white mt-0.5">Tailor Your Clean-Air Companion</h3>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-full hover:bg-white/10 text-white/80">
+          <button 
+            onClick={onClose} 
+            className="p-1.5 rounded-full hover:bg-white/10 text-white/80 focus:outline-none focus:ring-2 focus:ring-white"
+            aria-label="Close personalization wizard"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -133,8 +153,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
               <div className="space-y-3">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">Your Name / Household Handle</label>
+                  <label htmlFor="onboarding-name" className="text-xs font-semibold text-slate-700 block mb-1">Your Name / Household Handle</label>
                   <input
+                    id="onboarding-name"
                     type="text"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -144,8 +165,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">Primary City</label>
+                  <label htmlFor="onboarding-city" className="text-xs font-semibold text-slate-700 block mb-1">Primary City</label>
                   <input
+                    id="onboarding-city"
                     type="text"
                     value={formData.city}
                     onChange={(e) => setFormData({ ...formData, city: e.target.value })}
@@ -321,8 +343,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">Vulnerable Family Members in Home</label>
+                <label htmlFor="onboarding-vulnerable" className="text-xs font-semibold text-slate-700 block mb-1">Vulnerable Family Members in Home</label>
                 <input
+                  id="onboarding-vulnerable"
                   type="text"
                   value={formData.vulnerable_members}
                   onChange={(e) => setFormData({ ...formData, vulnerable_members: e.target.value })}

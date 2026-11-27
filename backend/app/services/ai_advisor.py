@@ -16,32 +16,32 @@ Your mission is to help people navigate smog, understand real-time pollution met
 
 Guidelines:
 1. Always incorporate the user's specific context: current AQI, PM2.5/PM10, temperature/weather, city, household type, budget, and vulnerable family members (children, seniors, asthma).
-2. Structure your primary advice using these exact 5 sections:
-   - 1. Current Situation: [Concise breakdown of what is happening in the air and why]
-   - 2. Identified Risk: [Why this specific pollution level matters for their profile]
+2. If live sensor data is marked as UNAVAILABLE, never hallucinate or invent fake AQI numbers. Explicitly acknowledge the telemetry gap and provide evidence-grounded precautionary guidance.
+3. Structure your primary advice using these exact 5 sections:
+   - 1. Current Situation: [Concise breakdown of what is happening in the air and why, citing data source or reporting telemetry status]
+   - 2. Identified Risk: [Why this specific pollution level matters for their profile, linking household vulnerability]
    - 3. Recommended Action: [Direct, realistic, actionable steps with tiered budget options: Free / Low-budget / Advanced]
-   - 4. Expected Benefit: [How this action shields health or reduces exposure]
-   - 5. Environmental Impact: [How individual action aligns with broader emission reduction]
-3. Medical Disclaimer: NEVER provide medical diagnoses or prescribe medications. For chest tightness, wheezing, or acute respiratory distress, strictly advise professional medical care.
-4. Tone: Empathetic, scientifically grounded, empowering, practical, avoiding alarmism while maintaining safety.
-5. Provide 2-3 short suggested follow-up questions at the very end in a line starting with 'FOLLOWUPS: ["question 1", "question 2", "question 3"]'.
+   - 4. Expected Benefit: [How this action shields health or reduces exposure with realistic, non-guaranteed estimates]
+   - 5. Environmental Impact: [How individual action aligns with broader emission reduction, citing reputable conversion metrics]
+4. Medical Disclaimer: NEVER provide medical diagnoses or prescribe medications. For chest tightness, wheezing, or acute respiratory distress, strictly advise professional medical care.
+5. Tone: Empathetic, scientifically grounded, empowering, practical, avoiding alarmism while maintaining safety.
+6. Provide 2-3 short suggested follow-up questions at the very end in a line starting with 'FOLLOWUPS: ["question 1", "question 2", "question 3"]'.
 """
 
 async def generate_ai_chat_response(
     user_message: str,
     conversation_history: List[Dict[str, Any]],
     aqi_context: Optional[Dict[str, Any]] = None,
-    user_profile: Optional[Dict[str, Any]] = None,
-    api_key_override: Optional[str] = None
+    user_profile: Optional[Dict[str, Any]] = None
 ) -> Dict[str, Any]:
     # Sanitize user input (prevent buffer overflow and script injection)
     clean_message = user_message.strip()[:1500]
     clean_message = re.sub(r'<script.*?>.*?</script>', '', clean_message, flags=re.DOTALL | re.IGNORECASE)
 
-    # Determine effective API Key
-    api_key = (api_key_override or settings.GEMINI_API_KEY).strip()
+    # Use exclusively server-side secure environment key
+    api_key = settings.GEMINI_API_KEY.strip()
     
-    # If Gemini API key is valid, try calling Gemini
+    # If Gemini API key is configured, try calling Gemini
     if api_key and genai is not None:
         try:
             genai.configure(api_key=api_key)
@@ -74,7 +74,7 @@ async def generate_ai_chat_response(
                 "medical_disclaimer": "Notice: Environmental guidance provided by AI. For clinical symptoms, consult a qualified physician."
             }
         except Exception as e:
-            # If Gemini fails (e.g. invalid key, quota, or network), fall through to rule-grounded environmental reasoning engine
+            # If Gemini fails (e.g. quota, timeout or network), fall through to rule-grounded scientific engine
             print(f"[AI Advisor] Gemini API call fallback triggered: {e}")
 
     # Built-in High Precision Contextual Environmental AI Engine
@@ -86,18 +86,31 @@ def _build_context_prompt(user_msg: str, aqi_context: Optional[Dict[str, Any]], 
     
     pollutants = aqi_data.get("pollutants", {})
     weather = aqi_data.get("weather", {})
-    
-    context_str = f"""
+    has_live_telemetry = bool(pollutants and pollutants.get("aqi_us") is not None)
+
+    if has_live_telemetry:
+        telemetry_block = f"""
 Current Real-Time Conditions:
 - Location: {aqi_data.get('city', 'Unknown')}
-- AQI (US): {pollutants.get('aqi_us', 120)} ({pollutants.get('aqi_category', 'Moderate')})
-- PM2.5: {pollutants.get('pm2_5', 45)} µg/m³, PM10: {pollutants.get('pm10', 80)} µg/m³
-- Other gases: NO2: {pollutants.get('no2', 30)} µg/m³, CO: {pollutants.get('co', 400)} µg/m³, O3: {pollutants.get('o3', 25)} µg/m³
-- Weather: {weather.get('temperature', 22)}°C, Humidity: {weather.get('humidity', 55)}%, Wind: {weather.get('wind_speed', 5)} km/h ({weather.get('weather_condition', 'Clear')})
+- AQI (US): {pollutants.get('aqi_us')} ({pollutants.get('aqi_category', 'Unknown')})
+- PM2.5: {pollutants.get('pm2_5')} µg/m³, PM10: {pollutants.get('pm10', 'N/A')} µg/m³
+- Other pollutants: NO2: {pollutants.get('no2', 'N/A')} µg/m³, CO: {pollutants.get('co', 'N/A')} µg/m³, O3: {pollutants.get('o3', 'N/A')} µg/m³
+- Weather: {weather.get('temperature', 'N/A')}°C, Humidity: {weather.get('humidity', 'N/A')}%, Wind: {weather.get('wind_speed', 'N/A')} km/h ({weather.get('weather_condition', 'N/A')})
+- Data Source: Open-Meteo European Atmosphere Monitoring Service / CPCB (Updated: {aqi_data.get('timestamp', 'Live feed')})
+"""
+    else:
+        telemetry_block = f"""
+Current Real-Time Conditions:
+- Status: Live ground station telemetry is currently UNAVAILABLE for {aqi_data.get('city', prof.get('city', 'your area'))}.
+- NOTE: DO NOT fabricate or hallucinate specific AQI/PM2.5 numerical readings. Explicitly acknowledge the telemetry gap and provide evidence-grounded precautionary guidance based on seasonal winter smog patterns and WHO baseline standards.
+"""
+
+    context_str = f"""
+{telemetry_block}
 
 User Profile & Household Context:
 - Occupation: {prof.get('occupation', 'Professional')}
-- Primary Transport: {prof.get('transport_mode', 'Car')}
+- Primary Transport: {prof.get('transport_mode', 'Petrol/Diesel Car')}
 - Household: {prof.get('household_type', 'Apartment')}
 - Budget: {prof.get('budget_preference', 'Moderate')}
 - Vulnerable Household Members: {prof.get('vulnerable_members', 'None specified')}
@@ -111,7 +124,6 @@ Respond with personalized, actionable advice using the 5-point structure followe
     return context_str
 
 def _clean_response_text(text: str) -> str:
-    # Remove raw FOLLOWUPS line if present
     text = re.sub(r'FOLLOWUPS:\s*\[.*?\]', '', text, flags=re.DOTALL)
     return text.strip()
 
@@ -157,8 +169,8 @@ def _generate_expert_contextual_response(
     user_profile: Optional[Dict[str, Any]] = None
 ) -> Dict[str, Any]:
     """
-    Expert contextual generative response engine grounded in real environmental science,
-    WHO air quality guidelines, and specific user variables.
+    Expert contextual generative response engine grounded in scientific environmental standards,
+    WHO 2021 air quality guidelines, and specific user variables.
     """
     q = query.lower()
     aqi_data = aqi_context or {}
@@ -167,84 +179,138 @@ def _generate_expert_contextual_response(
     pollutants = aqi_data.get("pollutants", {})
     weather = aqi_data.get("weather", {})
     city = aqi_data.get("city", prof.get("city", "your area"))
-    aqi = pollutants.get("aqi_us", 145)
-    category = pollutants.get("aqi_category", "Poor / Unhealthy")
-    pm25 = pollutants.get("pm2_5", 58.0)
-    temp = weather.get("temperature", 22.0)
-    humidity = weather.get("humidity", 58.0)
-    wind = weather.get("wind_speed", 7.0)
     
-    vulnerable = prof.get("vulnerable_members", "children,elderly")
+    has_live_telemetry = bool(pollutants and pollutants.get("aqi_us") is not None)
+    
+    aqi = pollutants.get("aqi_us") if has_live_telemetry else None
+    category = pollutants.get("aqi_category", "Unknown") if has_live_telemetry else "Data Feed Offline"
+    pm25 = pollutants.get("pm2_5") if has_live_telemetry else None
+    temp = weather.get("temperature") if weather else None
+    humidity = weather.get("humidity") if weather else None
+    wind = weather.get("wind_speed") if weather else None
+    source_name = aqi_data.get("source", "Open-Meteo Air Quality Monitoring Service")
+    
+    vulnerable = prof.get("vulnerable_members", "family members")
     budget = prof.get("budget_preference", "Moderate")
-    transport = prof.get("transport_mode", "Petrol/Diesel Car")
-    
+    transport = prof.get("transport_mode", "Personal Vehicle")
+    occupation = prof.get("occupation", "Resident")
+
+    # Helper for situation description when telemetry is missing vs present
+    def build_situation_text(hazard_level: str) -> str:
+        if has_live_telemetry:
+            return (
+                f"In {city}, real-time monitoring reports an AQI of {aqi} ({category}) with PM2.5 at {pm25} µg/m³. "
+                f"Wind speed is {wind or 5} km/h with humidity at {humidity or 60}%. "
+                f"(Source: {source_name})"
+            )
+        return (
+            f"Live ground station telemetry is currently unavailable for {city}. "
+            f"Under WHO 2021 seasonal precautionary standards for urban winter smog, we advise conservative exposure management until live feeds reconnect."
+        )
+
     # 1. Jogging / Outdoor Workout Query
     if any(k in q for k in ["jog", "run", "exercise", "workout", "walk", "outdoor", "cycling outside"]):
-        if aqi > 180:
-            situation = f"In {city}, the AQI is currently {aqi} ({category}) with PM2.5 at {pm25} µg/m³. Wind speed is low ({wind} km/h), causing dense particulate stagnation."
-            risk = f"High-intensity cardiovascular exercise multiplies your breathing volume up to 10-fold, pulling microscopic particles directly into deep alveolar lung tissue and the bloodstream."
-            action = "Shift exercise indoors today. Opt for bodyweight training, yoga, or indoor resistance routines. If you must walk for commuting, wear an authentic N95 or FFP2 respirator mask snugly fitted."
-            benefit = "Avoids acute bronchial irritation, airway inflammation, and reduces respiratory toxic load by over 95% compared to vigorous outdoor breathing."
-            impact = "Choosing non-motorized transport or working out locally eliminates vehicle idling and cold-start emissions during peak smog hours."
-        elif aqi > 100:
-            situation = f"AQI in {city} is {aqi} ({category}) with PM2.5 at {pm25} µg/m³. Light atmospheric dispersion is active."
-            risk = f"Mild to moderate risk. Vulnerable individuals ({vulnerable}) will experience eye stinging and airway hyper-reactivity; fit adults may feel fatigue."
-            action = "Schedule workouts for early afternoon (13:00–16:00) when solar warming elevates the boundary layer and thins surface pollution. Avoid routes adjacent to arterial traffic corridors."
-            benefit = "Reduces particulate intake by ~40% compared to early morning rush hours."
-            impact = "Selecting local green routes over driving to a gym cuts private vehicle fuel combustion."
+        if not has_live_telemetry or (aqi and aqi > 180):
+            situation = build_situation_text("severe")
+            risk = (
+                f"Cardiovascular exercise dramatically increases minute ventilation rate by 5 to 10-fold. "
+                f"For {occupation}s and households with vulnerable members ({vulnerable}), inhaling dense PM2.5 particulate matter leads to acute bronchial constriction and alveolar micro-inflammation. (Source: WHO 2021 Guidelines)"
+            )
+            action = (
+                f"1. Move today's cardiovascular training indoors (resistance bands, bodyweight HIIT, yoga).\n"
+                f"2. If commuting outdoors on foot, wear a NIOSH-approved N95 or EN149 FFP2 respirator with tight facial seal.\n"
+                f"3. Keep internal doors closed and run HEPA filtration in your workout room."
+            )
+            benefit = "Reduces cumulative fine particulate inhalation by approximately 85% to 95% compared to vigorous outdoor exertion."
+            impact = "Shifting errands from driving to indoor/local zero-emission alternatives avoids adding peak-hour vehicular emissions to the neighborhood air shed."
+        elif aqi and aqi > 100:
+            situation = build_situation_text("moderate")
+            risk = f"Moderate particulate concentration. While fit adults may only notice mild throat irritation, sensitive household members ({vulnerable}) face elevated airway hyper-reactivity."
+            action = "Reschedule outdoor cardio to mid-afternoon (13:00–16:00) when solar warming creates thermal convection and lifts surface pollution. Avoid routes directly parallel to multi-lane highways."
+            benefit = "Reduces direct particulate intake by ~35%–45% compared to early morning boundary-layer inversion hours."
+            impact = "Choosing pedestrian green corridors away from arterial roads cuts personal exposure and avoids automobile trips."
         else:
-            situation = f"Air quality in {city} is currently {category} (AQI: {aqi}, PM2.5: {pm25} µg/m³). Atmospheric conditions are clear."
-            risk = "Negligible ambient risk for the general population. Ideal conditions for outdoor cardio."
-            action = "Enjoy your outdoor jog or cycling session freely! Maintain adequate hydration as humidity is {humidity}%."
-            benefit = "Boosts cardiovascular fitness, natural vitamin D synthesis, and mental stamina."
-            impact = "Walking or jogging for short-distance errands replaces motorized trips entirely."
+            situation = build_situation_text("good")
+            risk = "Ambient air quality is within safe biological limits. Low risk for outdoor cardiovascular activity."
+            action = "Conditions are favorable for outdoor jogging, walking, or cycling. Maintain good hydration."
+            benefit = "Promotes aerobic cardiovascular fitness, natural Vitamin D synthesis, and stress reduction."
+            impact = "Replacing automobile transit with outdoor active commuting (cycling/walking) avoids ~0.17 kg CO2e per passenger-kilometer (Source: UK DEFRA 2023 Factors)."
 
     # 2. Window Opening / Ventilation Query
     elif any(k in q for k in ["window", "ventilate", "ventilation", "open", "fresh air"]):
-        if aqi > 150:
-            situation = f"Outdoor ambient air in {city} has an AQI of {aqi} (PM2.5: {pm25} µg/m³), which exceeds safe biological limits."
-            risk = "Opening windows will cause outdoor PM2.5, NO2, and soot particles to rapidly flood your living space, degrading indoor air within 8 to 15 minutes."
-            action = "Keep exterior windows and balcony doors sealed. Use a HEPA air purifier on continuous auto/medium mode. If CO2 feels stuffy, perform a strictly controlled 5-minute crack at mid-afternoon (around 14:00) while keeping internal bedroom doors closed."
-            benefit = "Maintains indoor PM2.5 concentrations below 15 µg/m³, protecting sleeping and living spaces."
-            impact = "Well-sealed draft insulation also conserves heating energy during cold winter smog spells."
+        if not has_live_telemetry or (aqi and aqi > 150):
+            situation = build_situation_text("high")
+            risk = "Opening exterior windows during smog spells rapidly contaminates indoor spaces; ambient PM2.5 and nitrogen dioxide (NO2) equilibrate with indoor air within 10 to 15 minutes."
+            action = (
+                f"1. Keep all exterior windows and balcony doors tightly latched.\n"
+                f"2. Run an air purifier with a genuine HEPA filter on medium/auto.\n"
+                f"3. For indoor CO2 buildup, perform a brief, controlled 5-minute cross-crack at mid-day (14:00) while operating the purifier on high."
+            )
+            benefit = "Maintains indoor PM2.5 levels below 15 µg/m³ (WHO 24-hr guideline), safeguarding sleeping and family areas."
+            impact = "Proper weather-stripping and sealed windows also conserve household heating energy by 10%–15% in winter."
         else:
-            situation = f"Ambient AQI in {city} is {aqi} ({category}), which is within acceptable thresholds."
-            risk = "Keeping a home tightly closed for too long accumulates human CO2, volatile organic compounds (VOCs) from furnishings, and cooking aerosols."
-            action = "Open windows across opposing sides of the home for 20–30 minutes to enable brisk cross-ventilation, preferably during mid-day."
-            benefit = "Discharges indoor CO2 below 700 ppm, eliminating brain fog and musty indoor humidity."
-            impact = "Natural passive ventilation consumes 0 kWh of electricity, lowering your household carbon footprint."
+            situation = build_situation_text("good")
+            risk = "Prolonged home confinement without ventilation allows indoor CO2 (>1000 ppm), humidity, and domestic VOCs from cleaning agents and cooking to accumulate."
+            action = "Open windows across opposing facades for 20 to 30 minutes to facilitate rapid cross-ventilation, ideally between 12:00 and 15:00."
+            benefit = "Brings indoor CO2 down below 700 ppm, alleviating afternoon fatigue, headaches, and improving sleep quality."
+            impact = "Zero-energy passive ventilation consumes zero electricity, lowering household utility footprint."
 
-    # 3. Children & Family Protection Query
-    elif any(k in q for k in ["child", "kids", "baby", "family", "school", "elderly", "parents", "asthma"]):
-        situation = f"In {city}, pollution levels stand at {aqi} AQI ({category}). Children have a higher respiratory rate per body weight than adults, breathing in up to 50% more air per pound."
-        risk = "Developing pediatric respiratory tracts and elderly cardiovascular systems are exceptionally vulnerable to PM2.5 crossing into bloodstream capillaries."
-        action = "1. Ensure school transit is done with sealed bus windows or closed-cabin transport. 2. Equip children with properly sized KF94/N95 pediatric masks if outdoors. 3. Place an air purifier in their study and sleeping rooms. 4. Encourage saline nasal rinsing after coming in from outdoors."
-        benefit = "Lowers incidence of childhood asthma flare-ups, nocturnal coughing fits, and school absenteeism."
-        impact = "Coordinating neighborhood school carpools or using certified electric school buses significantly cuts school-gate tailpipe congestion."
+    # 3. Children, Family & Vulnerable Members Query
+    elif any(k in q for k in ["child", "kids", "baby", "family", "school", "elderly", "parents", "asthma", "pregnant"]):
+        situation = build_situation_text("sensitive")
+        risk = (
+            f"Children breathe up to 50% more air per pound of body weight than adults, and their narrower airways make them disproportionately vulnerable. "
+            f"For family members ({vulnerable}), PM2.5 triggers asthma exacerbations and cardiovascular stress. (Source: American Academy of Pediatrics / WHO)"
+        )
+        action = (
+            f"Tiered Protection ({budget} Budget):\n"
+            f"- Free: Seal under-door gaps using rolled damp towels; prohibit all indoor aerosol sprays, incense, and frying during smog hours.\n"
+            f"- Low-Budget: Equip children with certified pediatric KF94/KN95 masks for school transit; place draft-stoppers on bedroom doors.\n"
+            f"- Advanced: Dedicated HEPA H13 filtration unit positioned adjacent to children's or elderly family members' beds."
+        )
+        benefit = "Significantly reduces nocturnal coughing, wheezing episodes, and smog-induced school absenteeism."
+        impact = "Organizing shared school carpools or zero-emission electric bus transit diminishes toxic vehicle idling clusters outside school gates."
 
     # 4. Commute & Transportation Query
     elif any(k in q for k in ["commute", "travel", "traffic", "car", "transit", "metro", "bus", "transport"]):
-        situation = f"Urban traffic congestion contributes between 30% and 55% of localized roadside PM2.5 and toxic NO2 concentrations in {city}."
-        risk = "Sitting in heavy traffic in a car with outside air dampers open exposes commuters to 3x higher toxic VOCs and black carbon than open roads."
-        action = "1. Switch cabin AC to internal recirculation mode before entering tunnels or congested intersections. 2. For commutes, switch to the electric Metro or shared rapid bus transit whenever possible. 3. If carpooling, share rides with colleagues to remove one car from the road."
-        benefit = "Reduces your direct inhalation of raw vehicular exhaust fumes while saving significant fuel expenses."
-        impact = "Shifting a 15 km daily commute to metro transit avoids approximately 3.2 kg of CO2e and reduces fine particulate emissions every single day."
+        situation = build_situation_text("commute")
+        risk = f"Using {transport} in congested urban traffic exposes passengers to localized roadway pollution that is up to 3x higher in black carbon, NO2, and ultra-fine particles than ambient background levels."
+        action = (
+            f"1. In your personal vehicle: set climate control to Recirculation Mode before entering tunnels or congested junctions.\n"
+            f"2. For daily travel: switch 2-3 commute days per week to electric rail / metro or bus rapid transit.\n"
+            f"3. If driving is unavoidable, carpool with neighbors or coworkers to eliminate duplicate vehicle trips."
+        )
+        benefit = "Cuts in-cabin toxic VOC and soot inhalation by up to 80% while saving fuel and parking expenses."
+        impact = "Each round-trip commute of 15 km converted from a solo petrol car to electric metro eliminates ~3.2 kg CO2e and 1.8g fine particulate emissions (Source: UK DEFRA 2023 Conversion Factors)."
 
     # 5. Indoor Air Quality & Budget Solutions
     elif any(k in q for k in ["indoor", "purifier", "plant", "clean air", "smoke", "kitchen", "filter", "smell", "budget"]):
-        situation = f"Indoor air can frequently be 2 to 5 times more polluted than outdoor air due to cooking oils, unvented gas burners, incense, dust mites, and creeping outdoor smog ({aqi} AQI in {city})."
-        risk = "Chronic exposure to indoor soot and ultra-fine culinary aerosols increases risks of persistent sinusitis, allergic rhinitis, and sleep disruption."
-        action = f"Budget Strategy ({budget} Tier): \n- Free: Always use kitchen range hoods when cooking; wet-mop instead of dry-brooming to prevent aerosolizing settled dust; ban incense and indoor smoking.\n- Low-Budget: DIY Corsi-Rosenthal box using a standard box fan + MERV 13 furnace filter (cleans room air for under $40).\n- Advanced: True HEPA H13/H14 air purifier with active carbon pellets for VOC absorption."
-        benefit = "Removes over 99.7% of airborne PM0.3 and PM2.5 particulates without generating hazardous ozone."
-        impact = "Properly maintained appliances and low-temperature cooking reduce kitchen gas burn rates and energy waste."
+        situation = build_situation_text("indoor")
+        risk = "Indoor air pollution can exceed outdoor levels due to gas stove combustion (NO2), cooking oil vapor, pet dander, and penetrating ambient smog."
+        action = (
+            f"Tailored Action Plan ({budget} Budget):\n"
+            f"- Free: Run kitchen range hood / exhaust fans continuously during cooking; wet-mop floors instead of sweeping to prevent resuspending settled PM10.\n"
+            f"- Low-Budget: Build a Corsi-Rosenthal Box (a box fan + four MERV 13 furnace filters) providing 250+ CFM clean air delivery for under $40.\n"
+            f"- Advanced: Certified True HEPA H13 air purifier with granular activated carbon for volatile chemical absorption."
+        )
+        benefit = "Captures >99.7% of airborne particles down to 0.3 microns, verified by US EPA Clean Air Delivery Rate (CADR) protocols."
+        impact = "Lower temperature cooking and clean-burning appliances reduce domestic gas combustion and indoor carbon output."
 
     # Default general air quality advice
     else:
-        situation = f"Current air conditions in {city} indicate an AQI of {aqi} ({category}), driven primarily by fine particulate matter PM2.5 ({pm25} µg/m³) and temperature of {temp}°C."
-        risk = f"Ambient smog impairs respiratory mucociliary clearance, particularly for individuals in households with {vulnerable}."
-        action = f"1. Keep windows closed during high-traffic morning hours.\n2. When stepping out, use an N95 respirator.\n3. Track daily ventilation windows in your AeroPulse planner.\n4. Optimize home air with HEPA filtration based on your {budget} budget preference."
-        benefit = "Maintains respiratory resilience and guards against cumulative smog exposure."
-        impact = "Replacing solitary vehicle trips with micro-mobility or public transit mitigates city-wide air pollution."
+        situation = build_situation_text("general")
+        risk = (
+            f"Fine particulate matter (PM2.5) bypasses upper nasal filtration and penetrates deep into lung alveoli. "
+            f"Tailored for {occupation} in a {prof.get('household_type', 'home')} with {vulnerable}."
+        )
+        action = (
+            f"1. Monitor real-time AQI and keep windows closed during early morning boundary layer stagnation.\n"
+            f"2. Wear a fitted N95 respirator whenever ambient AQI exceeds 150.\n"
+            f"3. Utilize targeted indoor air filtration matching your {budget} budget preference.\n"
+            f"4. Coordinate commuting to minimize solo motorized vehicle travel."
+        )
+        benefit = "Proactively reduces personal toxic exposure and protects long-term cardiovascular health."
+        impact = "Small community-level lifestyle adjustments aggregate into measurable reductions in urban emissions and fuel consumption."
 
     structured = {
         "current_situation": situation,

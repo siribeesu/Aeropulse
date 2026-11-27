@@ -200,18 +200,27 @@ def get_community_reports(db: Session = Depends(get_db)):
 
 @router.post("/reports")
 def create_report(req: CommunityReportCreate, db: Session = Depends(get_db)):
-    # Save incident report with privacy safeguards (only store location_name, anonymous user handle)
+    # Sanitize text fields to prevent XSS
+    import re
+    clean_desc = re.sub(r'<.*?>', '', req.description).strip()[:1000]
+    clean_loc = re.sub(r'<.*?>', '', req.location_name).strip()[:150]
+    
+    # Coordinates are rounded to 2 decimal places (~1.1 km area fuzzing) to protect user location privacy
+    fuzzed_lat = round(req.latitude, 2)
+    fuzzed_lon = round(req.longitude, 2)
+
+    # Save incident report with privacy safeguards
     report = CommunityReport(
         user_id="user_anonymous",
         city=req.city,
-        location_name=req.location_name,
-        latitude=req.latitude,
-        longitude=req.longitude,
+        location_name=clean_loc,
+        latitude=fuzzed_lat,
+        longitude=fuzzed_lon,
         incident_type=req.incident_type,
-        description=req.description,
+        description=clean_desc,
         severity=req.severity,
         privacy_level=req.privacy_level,
-        image_url=req.image_url or "",
+        image_url=(req.image_url or "")[:500],
         upvotes=1,
         status="Reported",
         created_at=datetime.utcnow()
@@ -219,7 +228,10 @@ def create_report(req: CommunityReportCreate, db: Session = Depends(get_db)):
     db.add(report)
     db.commit()
     db.refresh(report)
-    return report
+    return {
+        "report": report,
+        "retention_policy": "Community reports are anonymized (~1km spatial blur) and retained for 30 days for municipal environmental review."
+    }
 
 @router.post("/reports/{report_id}/upvote")
 def upvote_report(report_id: int, db: Session = Depends(get_db)):

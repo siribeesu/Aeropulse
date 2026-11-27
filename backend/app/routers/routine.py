@@ -6,16 +6,21 @@ from ..models import UserProfile, RoutinePlan
 from ..schemas import RoutineGenerateRequest, DailyRoutineResponse
 from ..services.air_quality import fetch_real_air_quality
 from ..services.routine_generator import generate_smart_daily_routine
+from .user import get_or_create_session_id
 
 router = APIRouter(prefix="/routine", tags=["Daily Planner"])
 
 @router.post("/generate", response_model=DailyRoutineResponse)
-async def generate_routine(req: RoutineGenerateRequest, db: Session = Depends(get_db)):
+async def generate_routine(
+    req: RoutineGenerateRequest,
+    session_id: str = Depends(get_or_create_session_id),
+    db: Session = Depends(get_db)
+):
     # 1. Fetch real air quality for the city/coordinates
     aqi_data = await fetch_real_air_quality(lat=req.latitude, lon=req.longitude, city_name=req.city)
     
-    # 2. Get user profile
-    user = db.query(UserProfile).filter(UserProfile.id == "default_user").first()
+    # 2. Get user profile scoped to session
+    user = db.query(UserProfile).filter(UserProfile.id == session_id).first()
     profile_dict = req.user_profile
     if not profile_dict and user:
         profile_dict = {
@@ -38,10 +43,10 @@ async def generate_routine(req: RoutineGenerateRequest, db: Session = Depends(ge
 
     routine = generate_smart_daily_routine(aqi_data=aqi_data, user_profile=profile_dict)
     
-    # Optional save to DB
+    # Save to user-scoped DB record
     try:
         new_plan = RoutinePlan(
-            user_id="default_user",
+            user_id=session_id,
             date=routine["date"],
             city=routine["city"],
             aqi_level=routine["aqi"],
@@ -58,8 +63,11 @@ async def generate_routine(req: RoutineGenerateRequest, db: Session = Depends(ge
     return routine
 
 @router.get("/saved")
-def get_saved_routines(db: Session = Depends(get_db)):
-    plans = db.query(RoutinePlan).order_by(RoutinePlan.created_at.desc()).limit(10).all()
+def get_saved_routines(
+    session_id: str = Depends(get_or_create_session_id),
+    db: Session = Depends(get_db)
+):
+    plans = db.query(RoutinePlan).filter(RoutinePlan.user_id == session_id).order_by(RoutinePlan.created_at.desc()).limit(10).all()
     results = []
     for p in plans:
         results.append({

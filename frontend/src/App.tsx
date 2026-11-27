@@ -64,6 +64,9 @@ export const App: React.FC = () => {
       setAirData(data);
       showToast(`Updated conditions for ${city}`);
     } catch (err: any) {
+      if (err.message === 'CANCELED') {
+        return;
+      }
       console.error("Failed to load air quality:", err);
       setError("Unable to connect to air quality sensors. Please check your network or try another city.");
     } finally {

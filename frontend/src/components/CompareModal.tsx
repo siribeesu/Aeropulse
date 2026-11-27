@@ -44,8 +44,15 @@ export const CompareModal: React.FC<CompareModalProps> = ({
   React.useEffect(() => {
     if (isOpen) {
       handleRunComparison();
+      const handleKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          onClose();
+        }
+      };
+      window.addEventListener('keydown', handleKeyDown);
+      return () => window.removeEventListener('keydown', handleKeyDown);
     }
-  }, [isOpen]);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -79,7 +86,12 @@ export const CompareModal: React.FC<CompareModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+    <div 
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="compare-modal-title"
+    >
       <div className="bg-white rounded-3xl shadow-2xl max-w-3xl w-full border border-slate-100 overflow-hidden my-6 animate-in fade-in zoom-in-95 duration-200">
         
         {/* Header */}
@@ -89,11 +101,15 @@ export const CompareModal: React.FC<CompareModalProps> = ({
               <Scale className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-white text-base">Multi-City Air Quality Comparison</h3>
+              <h3 id="compare-modal-title" className="font-bold text-white text-base">Multi-City Air Quality Comparison</h3>
               <p className="text-xs text-emerald-100/80">Compare real-time PM2.5, AQI, and weather across worldwide locations</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-full hover:bg-white/10 text-white/80">
+          <button 
+            onClick={onClose} 
+            className="p-1.5 rounded-full hover:bg-white/10 text-white/80 focus:outline-none focus:ring-2 focus:ring-white"
+            aria-label="Close comparison modal"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>

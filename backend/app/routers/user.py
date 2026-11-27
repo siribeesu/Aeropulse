@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException
+import uuid
+import re
+from typing import Optional
+from fastapi import APIRouter, Depends, Header, Response, HTTPException
 from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import UserProfile
@@ -6,13 +9,27 @@ from ..schemas import UserProfileBase, UserProfileOut
 
 router = APIRouter(prefix="/user", tags=["User Profile"])
 
+def get_or_create_session_id(x_session_id: Optional[str] = Header(None, alias="X-Session-ID")) -> str:
+    """
+    Extracts or generates an isolated user session token to ensure multi-tenant profile privacy.
+    Prevents any cross-user data leakage.
+    """
+    if x_session_id and len(x_session_id) <= 64 and re.match(r'^[a-zA-Z0-9_\-]+$', x_session_id):
+        return x_session_id
+    return str(uuid.uuid4())
+
 @router.get("/profile", response_model=UserProfileOut)
-def get_user_profile(db: Session = Depends(get_db)):
-    user = db.query(UserProfile).filter(UserProfile.id == "default_user").first()
+def get_user_profile(
+    response: Response,
+    session_id: str = Depends(get_or_create_session_id),
+    db: Session = Depends(get_db)
+):
+    response.headers["X-Session-ID"] = session_id
+    user = db.query(UserProfile).filter(UserProfile.id == session_id).first()
     if not user:
-        # Create default
+        # Create user-scoped isolated record
         user = UserProfile(
-            id="default_user",
+            id=session_id,
             name="Resident",
             city="New Delhi",
             latitude=28.6139,
@@ -33,14 +50,20 @@ def get_user_profile(db: Session = Depends(get_db)):
 
 @router.post("/onboarding", response_model=UserProfileOut)
 @router.put("/profile", response_model=UserProfileOut)
-def save_user_profile(profile_data: UserProfileBase, db: Session = Depends(get_db)):
-    user = db.query(UserProfile).filter(UserProfile.id == "default_user").first()
+def save_user_profile(
+    profile_data: UserProfileBase,
+    response: Response,
+    session_id: str = Depends(get_or_create_session_id),
+    db: Session = Depends(get_db)
+):
+    response.headers["X-Session-ID"] = session_id
+    user = db.query(UserProfile).filter(UserProfile.id == session_id).first()
     if not user:
-        user = UserProfile(id="default_user")
+        user = UserProfile(id=session_id)
         db.add(user)
 
-    for field, val in profile_data.dict().items():
-        if val is not None:
+    for field, val in profile_data.model_dump().items():
+        if val is not None and hasattr(user, field):
             setattr(user, field, val)
     
     db.commit()

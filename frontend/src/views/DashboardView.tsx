@@ -467,7 +467,31 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
 
-          <div className="h-64 sm:h-72 w-full pt-4">
+          {/* Screen reader table alternative for 24-hour chart */}
+          <div className="sr-only">
+            <h4>24-Hour Air Quality Data Summary</h4>
+            <table>
+              <caption>Hourly US AQI trajectory for {airData.city}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Hour</th>
+                  <th scope="col">AQI</th>
+                  <th scope="col">Ventilation Advisory</th>
+                </tr>
+              </thead>
+              <tbody>
+                {hourly_trends.slice(0, 12).map((h, i) => (
+                  <tr key={i}>
+                    <td>{h.time}</td>
+                    <td>{h.aqi_us}</td>
+                    <td>{h.safe_for_ventilation ? 'Safe for ventilation' : 'Keep windows closed'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="h-64 sm:h-72 w-full pt-4" aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={hourly_trends} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
