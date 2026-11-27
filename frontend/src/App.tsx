@@ -7,10 +7,11 @@ import { SettingsModal } from './components/SettingsModal';
 import { CompareModal } from './components/CompareModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
-// Eagerly loaded landing view for instant FCP
+// Eagerly loaded views
 import { DashboardView } from './views/DashboardView';
 
-// Lazily loaded secondary views with code-splitting
+// Lazily loaded views with code-splitting
+const LandingPageView = lazy(() => import('./views/LandingPageView').then(m => ({ default: m.LandingPageView })));
 const AIAssistantView = lazy(() => import('./views/AIAssistantView').then(m => ({ default: m.AIAssistantView })));
 const DailyPlannerView = lazy(() => import('./views/DailyPlannerView').then(m => ({ default: m.DailyPlannerView })));
 const IndoorAirView = lazy(() => import('./views/IndoorAirView').then(m => ({ default: m.IndoorAirView })));
@@ -23,7 +24,7 @@ import { api } from './api';
 import { RefreshCw, AlertCircle, Wind, CheckCircle2 } from 'lucide-react';
 
 export const App: React.FC = () => {
-  const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
+  const [currentTab, setCurrentTab] = useState<NavTab>('landing');
   const [airData, setAirData] = useState<AirQualityData | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -119,143 +120,181 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {/* Top Navigation Bar */}
-      <Navbar
-        airData={airData}
-        userProfile={userProfile}
-        loading={loading}
-        onRefresh={() => airData && loadAirQuality(airData.city, airData.latitude, airData.longitude)}
-        onSelectCity={handleSelectCity}
-        onOpenOnboarding={() => setShowOnboarding(true)}
-        onOpenSettings={() => setShowSettings(true)}
-        onOpenCompare={() => setShowCompare(true)}
-        onToggleMobileMenu={() => setMobileMenuOpen(!mobileMenuOpen)}
-      />
+      {/* Render EITHER Landing Page OR App Workspace */}
+      {currentTab === 'landing' ? (
+        <Suspense
+          fallback={
+            <div className="min-h-screen flex items-center justify-center">
+              <RefreshCw className="w-7 h-7 animate-spin text-emerald-600" />
+            </div>
+          }
+        >
+          <LandingPageView
+            airData={airData}
+            userProfile={userProfile}
+            onLaunchDashboard={() => setCurrentTab('dashboard')}
+            onOpenAssistant={() => setCurrentTab('assistant')}
+            onOpenOnboarding={() => setShowOnboarding(true)}
+          />
+        </Suspense>
+      ) : (
+        <>
+          {/* Top Navigation Bar */}
+          <Navbar
+            airData={airData}
+            userProfile={userProfile}
+            loading={loading}
+            onRefresh={() => airData && loadAirQuality(airData.city, airData.latitude, airData.longitude)}
+            onSelectCity={handleSelectCity}
+            onOpenOnboarding={() => setShowOnboarding(true)}
+            onOpenSettings={() => setShowSettings(true)}
+            onOpenCompare={() => setShowCompare(true)}
+            onToggleMobileMenu={() => setMobileMenuOpen(!mobileMenuOpen)}
+            onNavigateToLanding={() => setCurrentTab('landing')}
+          />
 
-      {/* Atmospheric Context Alerts Banner */}
-      {airData && (
-        <AlertsBanner
-          alerts={airData.alerts}
-          onOpenAssistantWithTopic={handleOpenAssistantWithTopic}
-        />
-      )}
+          {/* Atmospheric Context Alerts Banner */}
+          {airData && (
+            <AlertsBanner
+              alerts={airData.alerts}
+              onOpenAssistantWithTopic={handleOpenAssistantWithTopic}
+            />
+          )}
 
-      {/* Main Body with Sidebar + Active Content View */}
-      <div className="w-full px-3 sm:px-5 lg:px-6 py-5 flex-1 flex gap-5">
-        
-        {/* Navigation Sidebar */}
-        <Sidebar
-          currentTab={currentTab}
-          onSelectTab={(tab) => {
-            if (tab === 'settings') {
-              setShowSettings(true);
-            } else {
-              setCurrentTab(tab);
-            }
-          }}
-          airData={airData}
-          mobileOpen={mobileMenuOpen}
-          onCloseMobile={() => setMobileMenuOpen(false)}
-          onOpenOnboarding={() => setShowOnboarding(true)}
-        />
-
-        {/* Content Area wrapped in ErrorBoundary */}
-        <main className="flex-1 min-w-0">
-          <ErrorBoundary fallbackTitle="Could not render view">
+          {/* Main Body with Sidebar + Active Content View */}
+          <div className="w-full px-3 sm:px-5 lg:px-6 py-5 flex-1 flex gap-5">
             
-            {loading && !airData && (
-              <div className="min-h-[500px] flex flex-col items-center justify-center p-8 text-center space-y-4">
-                <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shadow-sm animate-pulse">
-                  <Wind className="w-8 h-8" />
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-lg text-slate-800">Connecting to Atmospheric Sensors...</h3>
-                  <p className="text-xs text-slate-500 mt-1 max-w-sm">
-                    Fetching live US AQI, PM2.5 concentrations, and meteorological dispersion data.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {error && !airData && (
-              <div className="p-8 bg-rose-50 border border-rose-200 rounded-3xl text-center space-y-4 max-w-md mx-auto my-12">
-                <AlertCircle className="w-10 h-10 text-rose-500 mx-auto" />
-                <div>
-                  <h3 className="font-bold text-slate-900 text-base">Atmospheric Feed Unavailable</h3>
-                  <p className="text-xs text-rose-800 mt-1">{error}</p>
-                </div>
-                <button
-                  onClick={() => loadAirQuality('New Delhi', 28.6139, 77.2090)}
-                  className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl shadow-xs transition"
-                >
-                  Load Default Delhi Hub
-                </button>
-              </div>
-            )}
-
-            {airData && (
-              <Suspense
-                fallback={
-                  <div className="min-h-[400px] flex items-center justify-center">
-                    <RefreshCw className="w-6 h-6 animate-spin text-emerald-600" />
-                  </div>
+            {/* Navigation Sidebar */}
+            <Sidebar
+              currentTab={currentTab}
+              onSelectTab={(tab) => {
+                if (tab === 'settings') {
+                  setShowSettings(true);
+                } else {
+                  setCurrentTab(tab);
                 }
-              >
-                {currentTab === 'dashboard' && (
-                  <DashboardView
-                    airData={airData}
-                    userProfile={userProfile}
-                    onNavigateToAssistant={(topic) => handleOpenAssistantWithTopic(topic || '')}
-                    onNavigateToTab={setCurrentTab}
-                    onSelectCity={handleSelectCity}
-                  />
+              }}
+              airData={airData}
+              mobileOpen={mobileMenuOpen}
+              onCloseMobile={() => setMobileMenuOpen(false)}
+              onOpenOnboarding={() => setShowOnboarding(true)}
+            />
+
+            {/* Content Area wrapped in ErrorBoundary */}
+            <main className="flex-1 min-w-0">
+              <ErrorBoundary fallbackTitle="Could not render view">
+                
+                {loading && !airData && (
+                  <div className="min-h-[500px] flex flex-col items-center justify-center p-8 text-center space-y-4">
+                    <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shadow-sm animate-pulse">
+                      <Wind className="w-8 h-8" />
+                    </div>
+                    <div>
+                      <h3 className="font-extrabold text-lg text-slate-800">Connecting to Atmospheric Sensors...</h3>
+                      <p className="text-xs text-slate-500 mt-1 max-w-sm">
+                        Fetching live US AQI, PM2.5 concentrations, and meteorological dispersion data.
+                      </p>
+                    </div>
+                  </div>
                 )}
 
-                {currentTab === 'assistant' && (
-                  <AIAssistantView
-                    airData={airData}
-                    userProfile={userProfile}
-                    initialPrompt={assistantPrompt}
-                  />
+                {error && !airData && (
+                  <div className="p-8 bg-rose-50 border border-rose-200 rounded-3xl text-center space-y-4 max-w-md mx-auto my-12">
+                    <AlertCircle className="w-10 h-10 text-rose-500 mx-auto" />
+                    <div>
+                      <h3 className="font-bold text-slate-900 text-base">Atmospheric Feed Unavailable</h3>
+                      <p className="text-xs text-rose-800 mt-1">{error}</p>
+                    </div>
+                    <button
+                      onClick={() => loadAirQuality('New Delhi', 28.6139, 77.2090)}
+                      className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl shadow-xs transition"
+                    >
+                      Load Default Delhi Hub
+                    </button>
+                  </div>
                 )}
 
-                {currentTab === 'planner' && (
-                  <DailyPlannerView
-                    airData={airData}
-                    userProfile={userProfile}
-                  />
+                {airData && (
+                  <Suspense
+                    fallback={
+                      <div className="min-h-[400px] flex items-center justify-center">
+                        <RefreshCw className="w-6 h-6 animate-spin text-emerald-600" />
+                      </div>
+                    }
+                  >
+                    {currentTab === 'dashboard' && (
+                      <DashboardView
+                        airData={airData}
+                        userProfile={userProfile}
+                        onNavigateToAssistant={(topic) => handleOpenAssistantWithTopic(topic || '')}
+                        onNavigateToTab={setCurrentTab}
+                        onSelectCity={handleSelectCity}
+                      />
+                    )}
+
+                    {currentTab === 'assistant' && (
+                      <AIAssistantView
+                        airData={airData}
+                        userProfile={userProfile}
+                        initialPrompt={assistantPrompt}
+                      />
+                    )}
+
+                    {currentTab === 'planner' && (
+                      <DailyPlannerView
+                        airData={airData}
+                        userProfile={userProfile}
+                      />
+                    )}
+
+                    {currentTab === 'indoor' && (
+                      <IndoorAirView
+                        airData={airData}
+                      />
+                    )}
+
+                    {currentTab === 'sustainable' && (
+                      <SustainableLivingView
+                        userProfile={userProfile}
+                        onNavigateToImpact={() => setCurrentTab('impact')}
+                      />
+                    )}
+
+                    {currentTab === 'impact' && (
+                      <ImpactTrackerView
+                        userProfile={userProfile}
+                      />
+                    )}
+
+                    {currentTab === 'community' && (
+                      <CommunityView
+                        airData={airData}
+                      />
+                    )}
+                  </Suspense>
                 )}
 
-                {currentTab === 'indoor' && (
-                  <IndoorAirView
-                    airData={airData}
-                  />
-                )}
+              </ErrorBoundary>
+            </main>
+          </div>
 
-                {currentTab === 'sustainable' && (
-                  <SustainableLivingView
-                    userProfile={userProfile}
-                    onNavigateToImpact={() => setCurrentTab('impact')}
-                  />
-                )}
-
-                {currentTab === 'impact' && (
-                  <ImpactTrackerView
-                    userProfile={userProfile}
-                  />
-                )}
-
-                {currentTab === 'community' && (
-                  <CommunityView
-                    airData={airData}
-                  />
-                )}
-              </Suspense>
-            )}
-
-          </ErrorBoundary>
-        </main>
-      </div>
+          {/* Footer for App Workspace */}
+          <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
+            <div className="w-full px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
+              <p>© 2026 AeroPulse Clean-Air Companion | Built with GenAI & Open Atmospheric Physics</p>
+              <div className="flex items-center gap-4 text-[11px] text-slate-400">
+                <button onClick={() => setCurrentTab('landing')} className="hover:text-emerald-700 underline">
+                  Back to Landing Page
+                </button>
+                <span>•</span>
+                <span>WHO Guidelines</span>
+                <span>•</span>
+                <span>US EPA Standards</span>
+              </div>
+            </div>
+          </footer>
+        </>
+      )}
 
       {/* Global Modals */}
       <OnboardingModal
@@ -278,20 +317,6 @@ export const App: React.FC = () => {
         onClose={() => setShowCompare(false)}
         currentAirData={airData}
       />
-
-      {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
-        <div className="w-full px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p>© 2026 AeroPulse Clean-Air Companion | Built with GenAI & Open Atmospheric Physics</p>
-          <div className="flex items-center gap-4 text-[11px] text-slate-400">
-            <span>WHO Guidelines</span>
-            <span>•</span>
-            <span>US EPA Standards</span>
-            <span>•</span>
-            <span>Open-Meteo Gateway</span>
-          </div>
-        </div>
-      </footer>
 
     </div>
   );

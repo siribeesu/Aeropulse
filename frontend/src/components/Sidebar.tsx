@@ -15,6 +15,7 @@ import {
 import { AirQualityData } from '../types';
 
 export type NavTab = 
+  | 'landing'
   | 'dashboard'
   | 'assistant'
   | 'planner'
@@ -42,7 +43,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenOnboarding
 }) => {
   const navItems = [
-    { id: 'dashboard' as NavTab, label: 'Dashboard', icon: LayoutDashboard, badge: null },
+    { id: 'landing' as NavTab, label: 'Overview & Home', icon: Sparkles, badge: null },
+    { id: 'dashboard' as NavTab, label: 'Live Dashboard', icon: LayoutDashboard, badge: null },
     { id: 'assistant' as NavTab, label: 'AI Assistant', icon: Bot, badge: 'GenAI' },
     { id: 'planner' as NavTab, label: 'Daily Planner', icon: CalendarCheck, badge: null },
     { id: 'indoor' as NavTab, label: 'Indoor Air', icon: Home, badge: null },

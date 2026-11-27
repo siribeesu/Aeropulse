@@ -83,6 +83,14 @@ flowchart TD
 
 ## 🌟 Core Functional Modules
 
+### 0. High-Converting Executive Landing Page
+- **Hero & Live Atmospheric Preview**: Features a live preview card showing current AQI and real-time PM2.5 concentrations for the user's detected location.
+- **Interactive Commute Emissions Sandbox**: Live distance slider allowing prospective users to simulate annual avoided CO₂ and fuel cost savings right on the landing page.
+- **Six Core Pillars Breakdown**: Visual cards detailing real-time sensing, Aura GenAI advisory, diurnal routines, CADR sizing, impact metrics, and civic reporting.
+- **Ground-Truth Science Section**: Clear breakdown distinguishing global greenhouse gas emissions (CO₂e) from localized ground-level particulate smog (PM2.5 / NO₂).
+- **Interactive FAQ Accordion**: Resolves common queries regarding data authenticity, plant limitations, and privacy safeguards.
+- **One-Click Transitions**: Seamless navigation between the public landing page and the authenticated app workspace.
+
 ### 1. Personalized Air Quality Dashboard
 - **Authentic Real-Time Atmospheric Feed**: Sourced directly from global atmospheric sensing models (zero synthetic AQI values).
 - **Six-Pollutant Concentration Matrix**: Real-time mass concentrations for **PM2.5**, **PM10**, **NO₂**, **SO₂**, **CO**, and **O₃** evaluated against **WHO 24-hr biological guidelines**.

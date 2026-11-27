@@ -26,6 +26,7 @@ interface NavbarProps {
   onOpenSettings: () => void;
   onOpenCompare: () => void;
   onToggleMobileMenu: () => void;
+  onNavigateToLanding?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -37,7 +38,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenOnboarding,
   onOpenSettings,
   onOpenCompare,
-  onToggleMobileMenu
+  onToggleMobileMenu,
+  onNavigateToLanding
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
@@ -124,7 +126,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Menu className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-2 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+            <div 
+              className="flex items-center gap-2 cursor-pointer" 
+              onClick={() => onNavigateToLanding ? onNavigateToLanding() : window.scrollTo({ top: 0, behavior: 'smooth' })}
+              title="Return to Landing Page"
+            >
               <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
                 <Wind className="w-5 h-5 animate-pulse" />
               </div>
@@ -195,6 +201,17 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Right: Quick Location Pill & Actions */}
           <div className="flex items-center gap-2">
             
+            {onNavigateToLanding && (
+              <button
+                onClick={onNavigateToLanding}
+                title="Go to Landing Page"
+                className="p-2 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl transition border border-slate-200 flex items-center gap-1.5 text-xs font-semibold"
+              >
+                <Sparkles className="w-4 h-4 text-emerald-600" />
+                <span className="hidden xl:inline">Home</span>
+              </button>
+            )}
+
             {/* Geolocation Button */}
             <button
               onClick={handleUseLocation}
