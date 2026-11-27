@@ -65,15 +65,16 @@ app.add_middleware(
     expose_headers=["X-Response-Time-Ms"]
 )
 
-# Include API Routers
-app.include_router(air_quality.router, prefix=settings.API_V1_STR)
-app.include_router(chat.router, prefix=settings.API_V1_STR)
-app.include_router(routine.router, prefix=settings.API_V1_STR)
-app.include_router(indoor.router, prefix=settings.API_V1_STR)
-app.include_router(sustainable.router, prefix=settings.API_V1_STR)
-app.include_router(impact.router, prefix=settings.API_V1_STR)
-app.include_router(community.router, prefix=settings.API_V1_STR)
-app.include_router(user.router, prefix=settings.API_V1_STR)
+# Include API Routers (supporting both /api and unprefixed paths for Vercel service rewrites)
+for prefix in [settings.API_V1_STR, ""]:
+    app.include_router(air_quality.router, prefix=prefix)
+    app.include_router(chat.router, prefix=prefix)
+    app.include_router(routine.router, prefix=prefix)
+    app.include_router(indoor.router, prefix=prefix)
+    app.include_router(sustainable.router, prefix=prefix)
+    app.include_router(impact.router, prefix=prefix)
+    app.include_router(community.router, prefix=prefix)
+    app.include_router(user.router, prefix=prefix)
 
 # Global Exception Handlers
 @app.exception_handler(HTTPException)

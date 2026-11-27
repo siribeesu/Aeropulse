@@ -2,9 +2,5 @@
   "name": "aeropulse",
   "version": "1.0.0",
   "private": true,
-  "description": "GenAI-Powered Smart Air Quality & Pollution Assistant",
-  "scripts": {
-    "build": "cd frontend && npm install && npm run build",
-    "test": "pytest backend/tests"
-  }
+  "description": "GenAI-Powered Smart Air Quality & Pollution Assistant"
 }
