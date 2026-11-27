@@ -112,10 +112,23 @@ export const App: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
       
+      {/* Accessibility: Skip to Main Content Link */}
+      <a 
+        href="#main-content" 
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-emerald-700 focus:text-white focus:rounded-xl focus:shadow-xl focus:font-bold focus:text-xs focus:ring-2 focus:ring-white"
+      >
+        Skip to main content
+      </a>
+
+      {/* Screen Reader Live Telemetry Status Region */}
+      <div aria-live="polite" aria-atomic="true" className="sr-only">
+        {airData ? `Current air quality in ${airData.city}: US AQI ${airData.pollutants.aqi_us}, categorized as ${airData.pollutants.aqi_category}.` : 'Loading air quality data.'}
+      </div>
+
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 text-xs font-semibold animate-in slide-in-from-bottom-3 duration-200">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+        <div role="status" aria-live="polite" className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 text-xs font-semibold animate-in slide-in-from-bottom-3 duration-200">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -181,7 +194,7 @@ export const App: React.FC = () => {
             />
 
             {/* Content Area wrapped in ErrorBoundary */}
-            <main className="flex-1 min-w-0">
+            <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 focus:outline-none">
               <ErrorBoundary fallbackTitle="Could not render view">
                 
                 {loading && !airData && (

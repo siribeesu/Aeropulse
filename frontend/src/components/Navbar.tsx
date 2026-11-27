@@ -152,6 +152,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-600" />
               <input
                 type="text"
+                aria-label="Search city or location"
                 placeholder="Search any city or location (e.g. Delhi, London, NYC)..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}

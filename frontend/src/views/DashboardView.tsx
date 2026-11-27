@@ -19,7 +19,8 @@ import {
   ChevronRight,
   Share2,
   Copy,
-  Check
+  Check,
+  CloudFog
 } from 'lucide-react';
 import { 
   AreaChart, 
@@ -32,6 +33,7 @@ import {
   ReferenceLine
 } from 'recharts';
 import { AirQualityData, UserProfile } from '../types';
+import { WinterSmogGuideModal } from '../components/WinterSmogGuideModal';
 
 interface DashboardViewProps {
   airData: AirQualityData;
@@ -62,6 +64,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [activePollutantInfo, setActivePollutantInfo] = useState<string | null>(null);
   const [isFahrenheit, setIsFahrenheit] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showSmogGuide, setShowSmogGuide] = useState(false);
 
   const { pollutants, weather, hourly_trends, daily_trends, safe_window_today } = airData;
 
@@ -221,6 +224,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-slate-500" />}
             <span>{copied ? 'Copied!' : 'Share Status'}</span>
+          </button>
+
+          <button
+            onClick={() => setShowSmogGuide(true)}
+            className="px-3.5 py-2 bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold rounded-2xl border border-teal-200/80 flex items-center gap-1.5 transition shadow-2xs"
+            title="Open Winter Smog & Thermal Inversion Guide"
+          >
+            <CloudFog className="w-4 h-4 text-teal-600" />
+            <span>Winter Smog Guide</span>
           </button>
 
           <button
@@ -646,6 +658,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           ))}
         </div>
       </div>
+
+      {/* Winter Smog & Thermal Inversion Guide Modal */}
+      <WinterSmogGuideModal
+        isOpen={showSmogGuide}
+        onClose={() => setShowSmogGuide(false)}
+        onAskAIAboutSmog={() => onNavigateToAssistant(`How can I protect my family from severe winter smog and thermal inversion in ${airData.city} today?`)}
+      />
 
     </div>
   );
