@@ -221,6 +221,33 @@ export const IndoorAirView: React.FC<IndoorAirViewProps> = ({ airData }) => {
             </p>
           </div>
         )}
+
+        {/* Dynamic Purifier Speed & Maintenance Advisory based on AQI */}
+        <div className="mt-4 pt-4 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div className="p-3 rounded-xl bg-white/10 border border-white/10">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">Fan Speed for Today</span>
+            <span className="text-sm font-bold text-white mt-0.5 block">
+              {airData.pollutants.aqi_us > 150 ? 'Turbo / Maximum (24/7)' : airData.pollutants.aqi_us > 100 ? 'Medium-High Continuous' : 'Auto / Silent Eco'}
+            </span>
+            <span className="text-[10px] text-emerald-300 block mt-0.5">Based on {airData.pollutants.aqi_us} AQI</span>
+          </div>
+
+          <div className="p-3 rounded-xl bg-white/10 border border-white/10">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">Pre-Filter Vacuum Schedule</span>
+            <span className="text-sm font-bold text-white mt-0.5 block">
+              {airData.pollutants.aqi_us > 150 ? 'Every 7-10 Days (Heavy Smog)' : 'Every 14-21 Days'}
+            </span>
+            <span className="text-[10px] text-emerald-300 block mt-0.5">Removes pet hair & coarse dust</span>
+          </div>
+
+          <div className="p-3 rounded-xl bg-white/10 border border-white/10">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">True HEPA Lifespan</span>
+            <span className="text-sm font-bold text-white mt-0.5 block">
+              {airData.pollutants.aqi_us > 150 ? '3-4 Months Replacement' : '6-8 Months Standard'}
+            </span>
+            <span className="text-[10px] text-emerald-300 block mt-0.5">High PM2.5 saturates fibers faster</span>
+          </div>
+        </div>
       </div>
 
       {/* MAIN CONTENT: EITHER PLANTS GUIDE OR TIERED SOLUTIONS */}

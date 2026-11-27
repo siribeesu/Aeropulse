@@ -182,15 +182,47 @@ export const ImpactTrackerView: React.FC<ImpactTrackerViewProps> = ({ userProfil
           <span className="text-[10px] text-teal-700 font-semibold mt-1 block">In fuel & energy bills</span>
         </div>
 
-        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-1">
-            <Award className="w-4 h-4 text-purple-600" />
-            <span>Sustainability Score</span>
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs flex items-center justify-between">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-1">
+              <Award className="w-4 h-4 text-emerald-600" />
+              <span>Sustainability Score</span>
+            </div>
+            <div className="text-2xl sm:text-3xl font-black text-slate-900">
+              {summary?.personal_sustainability_score || 72} <span className="text-xs font-bold text-slate-500">/ 100</span>
+            </div>
+            <span className="text-[10px] text-emerald-700 font-bold mt-1 inline-block px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-100">
+              {(summary?.personal_sustainability_score || 72) >= 80 ? 'Tier: Clean Air Guardian' : (summary?.personal_sustainability_score || 72) >= 65 ? 'Tier: Eco Champion' : 'Tier: Green Commuter'}
+            </span>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900">
-            {summary?.personal_sustainability_score || 72} <span className="text-xs font-bold text-slate-500">/ 100</span>
+
+          {/* Circular SVG Score Ring */}
+          <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
+            <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
+              {/* Background Ring */}
+              <circle
+                cx="18"
+                cy="18"
+                r="14"
+                className="stroke-slate-100 fill-none"
+                strokeWidth="3.5"
+              />
+              {/* Animated Progress Ring */}
+              <circle
+                cx="18"
+                cy="18"
+                r="14"
+                className="stroke-emerald-600 fill-none transition-all duration-1000 ease-out"
+                strokeWidth="3.5"
+                strokeDasharray="87.96"
+                strokeDashoffset={87.96 - ((summary?.personal_sustainability_score || 72) / 100) * 87.96}
+                strokeLinecap="round"
+              />
+            </svg>
+            <span className="absolute text-xs font-extrabold text-slate-800">
+              {summary?.personal_sustainability_score || 72}%
+            </span>
           </div>
-          <span className="text-[10px] text-purple-700 font-semibold mt-1 block">Tier: Eco Conscious</span>
         </div>
       </div>
 
@@ -331,6 +363,73 @@ export const ImpactTrackerView: React.FC<ImpactTrackerViewProps> = ({ userProfil
             </div>
           </div>
         )}
+
+        {/* Modal Multi-Mode Emissions Comparison for current distance */}
+        <div className="pt-4 border-t border-slate-100 space-y-3">
+          <div className="flex items-center justify-between">
+            <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+              <Layers className="w-4 h-4 text-emerald-600" />
+              Side-by-Side Commute Emissions for {distanceKm} km
+            </h4>
+            <span className="text-[10px] text-slate-400 font-medium">Per one-way journey</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs">
+              <div className="flex items-center gap-1.5 text-slate-700 font-bold mb-1">
+                <Car className="w-3.5 h-3.5 text-slate-500" />
+                <span>Petrol Car</span>
+              </div>
+              <div className="text-lg font-black text-slate-900">
+                {(distanceKm * 0.170).toFixed(2)} <span className="text-[11px] font-normal text-slate-500">kg CO2</span>
+              </div>
+              <span className="text-[10px] text-slate-500 font-semibold block mt-0.5">Baseline (100%)</span>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200/80 text-xs">
+              <div className="flex items-center gap-1.5 text-amber-900 font-bold mb-1">
+                <span>🛵 Two-Wheeler</span>
+              </div>
+              <div className="text-lg font-black text-amber-950">
+                {(distanceKm * 0.075).toFixed(2)} <span className="text-[11px] font-normal text-amber-700">kg CO2</span>
+              </div>
+              <span className="text-[10px] text-amber-800 font-bold block mt-0.5">-56% emissions</span>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-teal-50/70 border border-teal-200/80 text-xs">
+              <div className="flex items-center gap-1.5 text-teal-900 font-bold mb-1">
+                <Bus className="w-3.5 h-3.5 text-teal-600" />
+                <span>City Bus</span>
+              </div>
+              <div className="text-lg font-black text-teal-950">
+                {(distanceKm * 0.068).toFixed(2)} <span className="text-[11px] font-normal text-teal-700">kg CO2</span>
+              </div>
+              <span className="text-[10px] text-teal-800 font-bold block mt-0.5">-60% emissions</span>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-xs">
+              <div className="flex items-center gap-1.5 text-emerald-900 font-bold mb-1">
+                <Zap className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Metro / Train</span>
+              </div>
+              <div className="text-lg font-black text-emerald-950">
+                {(distanceKm * 0.033).toFixed(2)} <span className="text-[11px] font-normal text-emerald-700">kg CO2</span>
+              </div>
+              <span className="text-[10px] text-emerald-800 font-bold block mt-0.5">-81% emissions</span>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-emerald-100/70 border border-emerald-300 text-xs">
+              <div className="flex items-center gap-1.5 text-emerald-950 font-bold mb-1">
+                <Bike className="w-3.5 h-3.5 text-emerald-700" />
+                <span>Cycle / Walk</span>
+              </div>
+              <div className="text-lg font-black text-emerald-950">
+                0.00 <span className="text-[11px] font-normal text-emerald-700">kg CO2</span>
+              </div>
+              <span className="text-[10px] text-emerald-900 font-bold block mt-0.5">100% Zero tailpipe</span>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* CRUCIAL SCIENTIFIC REQUIREMENT: DISTINCTION NOTE */}

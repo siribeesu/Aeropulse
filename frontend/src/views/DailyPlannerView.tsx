@@ -7,6 +7,7 @@ import {
   Moon, 
   RefreshCw, 
   CheckCircle2, 
+  Circle,
   AlertCircle, 
   Clock, 
   Sparkles, 
@@ -15,7 +16,8 @@ import {
   Printer, 
   Share2,
   Copy,
-  Check
+  Check,
+  CheckSquare
 } from 'lucide-react';
 import { AirQualityData, UserProfile, DailyRoutine } from '../types';
 import { api } from '../api';
@@ -33,6 +35,37 @@ export const DailyPlannerView: React.FC<DailyPlannerViewProps> = ({
   const [loading, setLoading] = useState(false);
   const [selectedOccupation, setSelectedOccupation] = useState(userProfile?.occupation || 'Working Professional');
   const [copiedRoutine, setCopiedRoutine] = useState(false);
+  const [completedBlocks, setCompletedBlocks] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem('aeropulse_completed_blocks');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  // Calculate current diurnal slot based on user's system clock
+  const getCurrentSlot = () => {
+    const hour = new Date().getHours() + new Date().getMinutes() / 60;
+    if (hour >= 6 && hour < 11.5) return 'morning';
+    if (hour >= 11.5 && hour < 17) return 'afternoon';
+    if (hour >= 17 && hour < 21) return 'evening';
+    return 'night';
+  };
+
+  const currentSlot = getCurrentSlot();
+
+  const toggleBlockCompleted = (key: string) => {
+    setCompletedBlocks(prev => {
+      const updated = { ...prev, [key]: !prev[key] };
+      try {
+        localStorage.setItem('aeropulse_completed_blocks', JSON.stringify(updated));
+      } catch (e) {
+        console.error(e);
+      }
+      return updated;
+    });
+  };
 
   const handleCopyRoutine = () => {
     if (!routine) return;
@@ -102,6 +135,9 @@ export const DailyPlannerView: React.FC<DailyPlannerViewProps> = ({
     }
   ];
 
+  const completedCount = scheduleBlocks.filter(b => completedBlocks[b.key]).length;
+  const progressPercent = Math.round((completedCount / scheduleBlocks.length) * 100);
+
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-300">
       
@@ -148,16 +184,53 @@ export const DailyPlannerView: React.FC<DailyPlannerViewProps> = ({
         </div>
       </div>
 
+      {/* Daily Habit Adherence Progress Tracker */}
+      <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shadow-inner shrink-0">
+            <CheckSquare className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-slate-800">
+              Clean-Air Habits Progress: <span className="text-emerald-700">{completedCount} of {scheduleBlocks.length} completed</span>
+            </h3>
+            <p className="text-xs text-slate-500">
+              Check off your precautions throughout the day to protect your respiratory health
+            </p>
+          </div>
+        </div>
+
+        <div className="w-full sm:w-48 flex items-center gap-3">
+          <div className="flex-1 h-3 rounded-full bg-slate-100 overflow-hidden shadow-inner border border-slate-200">
+            <div 
+              className="h-full bg-gradient-to-r from-teal-500 to-emerald-600 rounded-full transition-all duration-500 ease-out"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+          <span className="text-xs font-bold text-slate-700 shrink-0 w-8 text-right">
+            {progressPercent}%
+          </span>
+        </div>
+      </div>
+
       {/* Routine Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {scheduleBlocks.map((block) => {
           const Icon = block.icon;
           const plan = block.data;
+          const isCurrent = block.key === currentSlot;
+          const isDone = !!completedBlocks[block.key];
 
           return (
             <div
               key={block.key}
-              className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow"
+              className={`bg-white rounded-3xl p-6 border transition-all duration-200 flex flex-col justify-between ${
+                isCurrent 
+                  ? 'border-emerald-500 ring-2 ring-emerald-500/20 shadow-md' 
+                  : isDone
+                  ? 'border-slate-200 bg-slate-50/40 opacity-95 shadow-xs'
+                  : 'border-slate-200/80 shadow-xs hover:shadow-md'
+              }`}
             >
               <div>
                 {/* Time slot header */}
@@ -166,16 +239,48 @@ export const DailyPlannerView: React.FC<DailyPlannerViewProps> = ({
                     <div className={`p-2 rounded-xl bg-gradient-to-br ${block.color}`}>
                       <Icon className="w-4 h-4" />
                     </div>
-                    <span className="font-bold text-xs text-slate-800">{block.timeSlot}</span>
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-bold text-xs text-slate-800">{block.timeSlot}</span>
+                        {isCurrent && (
+                          <span className="px-1.5 py-0.2 rounded-md bg-emerald-600 text-white font-extrabold text-[9px] uppercase tracking-wider flex items-center gap-1 animate-pulse">
+                            <span className="w-1.5 h-1.5 rounded-full bg-white"></span>
+                            Now
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${block.badgeBg}`}>
-                    {plan?.protection_tier || 'Active'}
-                  </span>
+
+                  <div className="flex items-center gap-2">
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${block.badgeBg}`}>
+                      {plan?.protection_tier || 'Active'}
+                    </span>
+                    
+                    {/* Interactive Habit Checkbox Button */}
+                    <button
+                      onClick={() => toggleBlockCompleted(block.key)}
+                      title={isDone ? "Mark as uncompleted" : "Mark as completed"}
+                      className={`p-1.5 rounded-xl border transition ${
+                        isDone 
+                          ? 'bg-emerald-50 border-emerald-300 text-emerald-700' 
+                          : 'bg-white border-slate-200 text-slate-400 hover:text-emerald-600 hover:border-emerald-200'
+                      }`}
+                    >
+                      {isDone ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 fill-emerald-100" />
+                      ) : (
+                        <Circle className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 {/* Plan Title & Recommendation */}
                 <div className="mt-4 space-y-2">
-                  <h3 className="font-bold text-sm text-slate-900">{plan?.title}</h3>
+                  <h3 className={`font-bold text-sm ${isDone ? 'text-slate-600 line-through' : 'text-slate-900'}`}>
+                    {plan?.title}
+                  </h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
                     {plan?.recommendation}
                   </p>
