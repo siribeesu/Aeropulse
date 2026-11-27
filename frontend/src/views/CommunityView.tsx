@@ -1,22 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Users, 
-  Flame, 
-  Car, 
-  Zap, 
-  Bus, 
   AlertTriangle, 
-  BookOpen, 
-  Plus, 
   ThumbsUp, 
   MapPin, 
-  CheckCircle, 
-  ShieldCheck, 
-  Sparkles, 
-  Clock, 
-  TrendingUp, 
   X,
-  Eye,
   Shield
 } from 'lucide-react';
 import { CommunityChallenge, CommunityReport, CommunityArticle, AirQualityData } from '../types';
@@ -41,7 +29,7 @@ export const CommunityView: React.FC<CommunityViewProps> = ({ airData }) => {
   const [severity, setSeverity] = useState('Moderate');
   const [privacy, setPrivacy] = useState('Anonymous');
 
-  const loadData = async () => {
+  const loadData = React.useCallback(async () => {
     try {
       const [chal, rep, art, ach] = await Promise.all([
         api.getCommunityChallenges(),
@@ -53,14 +41,17 @@ export const CommunityView: React.FC<CommunityViewProps> = ({ airData }) => {
       setReports(rep || []);
       setArticles(art || []);
       setAchievements(ach);
-    } catch (err) {
-      console.error(err);
+    } catch (e) {
+      console.error(e);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    const timer = setTimeout(() => {
+      loadData();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadData]);
 
   const handleJoinChallenge = async (id: string) => {
     try {

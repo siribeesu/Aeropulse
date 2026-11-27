@@ -1,18 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Home, 
-  Wind, 
-  Sparkles, 
   Calculator, 
-  CheckCircle2, 
   AlertTriangle, 
-  Info, 
   Filter, 
-  DollarSign, 
-  Layers, 
   Flower2, 
-  Check, 
-  ArrowRight 
+  Check
 } from 'lucide-react';
 import { AirQualityData, IndoorSolution, IndoorPlant } from '../types';
 import { api } from '../api';
@@ -41,18 +34,15 @@ export const IndoorAirView: React.FC<IndoorAirViewProps> = ({ airData }) => {
     api.getIndoorPlants().then(setPlantsData);
   }, []);
 
-  const handleCalculateCADR = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    try {
-      const res = await api.calculatePurifierCADR(roomLength, roomWidth, ceilingHeight, ach);
-      setCadrResult(res);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
   useEffect(() => {
-    handleCalculateCADR();
+    let isMounted = true;
+    api.calculatePurifierCADR(roomLength, roomWidth, ceilingHeight, ach)
+      .then(res => {
+        if (isMounted) setCadrResult(res);
+      })
+      .catch(console.error);
+
+    return () => { isMounted = false; };
   }, [roomLength, roomWidth, ceilingHeight, ach]);
 
   const filteredSolutions = selectedCategory === 'All' 

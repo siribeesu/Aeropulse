@@ -8,10 +8,8 @@ import {
   Baby, 
   HeartPulse, 
   Users, 
-  CheckCircle2, 
   ArrowRight,
-  Flame,
-  Wind
+  Flame
 } from 'lucide-react';
 
 interface WinterSmogGuideModalProps {

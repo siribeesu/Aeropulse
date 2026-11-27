@@ -1,17 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Leaf, 
-  Bike, 
-  Bus, 
-  Flame, 
-  Zap, 
-  Filter, 
-  CheckCircle2, 
   TrendingDown, 
   Fuel, 
   ArrowRight,
   ShieldCheck,
-  Check
+  Check,
+  CheckCircle2
 } from 'lucide-react';
 import { SustainablePractice, UserProfile } from '../types';
 import { api } from '../api';
@@ -62,7 +57,7 @@ export const SustainableLivingView: React.FC<SustainableLivingViewProps> = ({
             Sustainable Living Practices
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Tailored alternatives to cut personal fossil combustion and household emissions.
+            Tailored alternatives for {userProfile?.name || 'Resident'} in {userProfile?.city || 'your area'} to cut personal fossil combustion and household emissions.
           </p>
         </div>
 

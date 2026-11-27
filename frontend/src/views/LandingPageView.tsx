@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { 
   Wind, 
   Sparkles, 
-  ShieldCheck, 
   ArrowRight, 
   Activity, 
   Bot, 
@@ -12,15 +11,8 @@ import {
   Users, 
   ChevronDown, 
   ChevronUp, 
-  Check, 
-  HeartPulse, 
-  Globe, 
-  Zap, 
-  AlertTriangle,
-  Clock,
-  Layers,
-  Leaf,
-  SlidersHorizontal,
+  Check,
+  Globe,
   ExternalLink
 } from 'lucide-react';
 import { AirQualityData, UserProfile } from '../types';
@@ -129,7 +121,9 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
             <div className="lg:col-span-7 space-y-6 text-left">
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-xs font-bold shadow-2xs">
                 <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Winter Smog & Urban Clean-Air Intelligence</span>
+                <span>
+                  {userProfile?.name ? `Tailored for ${userProfile.name} in ${userProfile.city}` : 'Winter Smog & Urban Clean-Air Intelligence'}
+                </span>
               </div>
 
               <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight leading-[1.12]">

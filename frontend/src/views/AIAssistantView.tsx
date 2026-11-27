@@ -1,27 +1,19 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { 
   Bot, 
   Send, 
   Sparkles, 
   User, 
-  ShieldAlert, 
   CheckCircle, 
-  RefreshCw, 
   AlertTriangle,
-  Lightbulb,
   HeartPulse,
   Leaf,
   Layers,
-  ArrowRight,
   Volume2,
   VolumeX,
   Copy,
   Check,
-  RotateCcw,
-  Wind,
-  Home,
-  Activity,
-  Compass
+  RotateCcw
 } from 'lucide-react';
 import { AirQualityData, UserProfile, ChatMessage } from '../types';
 import { api } from '../api';
@@ -114,13 +106,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
     ]);
   };
 
-  useEffect(() => {
-    if (initialPrompt && initialPrompt.trim()) {
-      handleSend(initialPrompt);
-    }
-  }, [initialPrompt]);
-
-  const handleSend = async (messageText?: string) => {
+  const handleSend = useCallback(async (messageText?: string) => {
     const textToSend = messageText || input;
     if (!textToSend.trim() || loading) return;
 
@@ -164,7 +150,16 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
     } finally {
       setLoading(false);
     }
-  };
+  }, [input, loading, messages, airData, userProfile]);
+
+  useEffect(() => {
+    if (initialPrompt && initialPrompt.trim()) {
+      const timer = setTimeout(() => {
+        handleSend(initialPrompt);
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+  }, [initialPrompt, handleSend]);
 
   const categorizedPrompts = [
     { label: "🏃 Jogging Safety", prompt: "Is it safe to go jogging outside today?" },

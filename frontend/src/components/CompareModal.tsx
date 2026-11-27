@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, Scale, Plus, Trash2, RefreshCw, MapPin, CheckCircle, AlertTriangle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Scale, Plus, RefreshCw, MapPin } from 'lucide-react';
 import { AirQualityData } from '../types';
 import { api } from '../api';
 
@@ -41,17 +41,23 @@ export const CompareModal: React.FC<CompareModalProps> = ({
     }
   };
 
-  React.useEffect(() => {
-    if (isOpen) {
+  useEffect(() => {
+    if (!isOpen) return;
+    
+    const timer = setTimeout(() => {
       handleRunComparison();
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          onClose();
-        }
-      };
-      window.addEventListener('keydown', handleKeyDown);
-      return () => window.removeEventListener('keydown', handleKeyDown);
-    }
+    }, 0);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -125,8 +131,12 @@ export const CompareModal: React.FC<CompareModalProps> = ({
                   <MapPin className="w-3.5 h-3.5 text-emerald-600" />
                   <span>{c.name}</span>
                   {citiesToCompare.length > 1 && (
-                    <button onClick={() => handleRemoveCity(idx)} className="text-slate-400 hover:text-rose-600 ml-1">
-                      <X className="w-3.5 h-3.5" />
+                    <button 
+                      onClick={() => handleRemoveCity(idx)} 
+                      aria-label={`Remove ${c.name} from comparison`}
+                      className="text-slate-400 hover:text-rose-600 ml-1 focus:outline-none focus:ring-1 focus:ring-rose-500 rounded"
+                    >
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -157,6 +167,7 @@ export const CompareModal: React.FC<CompareModalProps> = ({
                 <input
                   type="text"
                   placeholder="Type city to add (e.g. Paris, Tokyo, Mumbai)..."
+                  aria-label="Type city name to add to comparison"
                   value={newCityName}
                   onChange={(e) => setNewCityName(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleAddCity()}

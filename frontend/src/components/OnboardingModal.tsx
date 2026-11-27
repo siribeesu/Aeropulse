@@ -3,15 +3,12 @@ import {
   X, 
   MapPin, 
   Briefcase, 
-  Car, 
-  Activity, 
   Home, 
-  Wallet, 
   ShieldAlert, 
   Check, 
-  Sparkles,
-  ArrowRight,
-  ArrowLeft
+  Sparkles, 
+  ArrowRight, 
+  ArrowLeft 
 } from 'lucide-react';
 import { UserProfile } from '../types';
 

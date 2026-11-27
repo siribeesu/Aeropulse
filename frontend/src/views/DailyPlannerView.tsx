@@ -8,13 +8,10 @@ import {
   RefreshCw, 
   CheckCircle2, 
   Circle,
-  AlertCircle, 
   Clock, 
-  Sparkles, 
   Leaf, 
   ShieldCheck, 
   Printer, 
-  Share2,
   Copy,
   Check,
   CheckSquare
@@ -97,8 +94,28 @@ export const DailyPlannerView: React.FC<DailyPlannerViewProps> = ({
   };
 
   useEffect(() => {
-    fetchRoutine();
-  }, [airData.city, selectedOccupation]);
+    let isMounted = true;
+    const timer = setTimeout(() => {
+      if (isMounted) setLoading(true);
+    }, 0);
+
+    api.generateDailyRoutine(
+      airData.city,
+      airData.latitude,
+      airData.longitude,
+      userProfile ? { ...userProfile, occupation: selectedOccupation } : null
+    ).then((data) => {
+      if (isMounted) setRoutine(data);
+    }).catch(console.error)
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+      clearTimeout(timer);
+    };
+  }, [airData.city, airData.latitude, airData.longitude, selectedOccupation, userProfile]);
 
   const scheduleBlocks = [
     {

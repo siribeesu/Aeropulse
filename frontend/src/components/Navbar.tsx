@@ -8,10 +8,10 @@ import {
   SlidersHorizontal, 
   RefreshCw, 
   Scale, 
-  ChevronDown,
   Sparkles,
   Menu,
-  AlertTriangle
+  AlertTriangle,
+  User
 } from 'lucide-react';
 import { AirQualityData, UserProfile } from '../types';
 import { api } from '../api';
@@ -63,7 +63,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   // Search cities debounced
   useEffect(() => {
     if (!searchQuery.trim() || searchQuery.length < 2) {
-      setSearchResults([]);
       return;
     }
     const timer = setTimeout(async () => {
@@ -155,7 +154,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 aria-label="Search city or location"
                 placeholder="Search any city or location (e.g. Delhi, London, NYC)..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  if (e.target.value.length < 2) setSearchResults([]);
+                }}
                 onFocus={() => {
                   if (searchResults.length > 0) setShowDropdown(true);
                 }}
@@ -306,11 +308,23 @@ export const Navbar: React.FC<NavbarProps> = ({
               )}
             </div>
 
+            {/* Quick Profile / Preferences Wizard */}
+            <button
+              onClick={onOpenOnboarding}
+              className="p-2 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl transition border border-slate-200 hidden sm:flex items-center gap-1.5 text-xs font-semibold"
+              title={`Configure profile for ${userProfile?.name || 'Resident'}`}
+              aria-label="Open Personalization Wizard"
+            >
+              <User className="w-4 h-4 text-emerald-600" />
+              <span className="hidden lg:inline">{userProfile?.name || 'Profile'}</span>
+            </button>
+
             {/* Profile / Preferences Button */}
             <button
               onClick={onOpenSettings}
               className="p-2 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl transition border border-slate-200"
-              title="Settings & Profile"
+              title="Settings & System Status"
+              aria-label="Open Settings"
             >
               <SlidersHorizontal className="w-4 h-4" />
             </button>

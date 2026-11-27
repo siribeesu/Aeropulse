@@ -245,3 +245,54 @@ def test_e2e_judging_journey():
     })
     assert res_impact.status_code == 200
     assert res_impact.json()["co2_avoided_kg_per_week"] > 0
+
+def test_invalid_coordinates_validation_error():
+    """Verify Pydantic schema validation returns 422 on impossible coordinates."""
+    res = client.put("/api/user/profile", json={
+        "name": "Bad Coords",
+        "city": "Nowhere",
+        "latitude": 150.0, # Valid latitude is -90 to +90
+        "longitude": 77.20
+    })
+    assert res.status_code == 422
+
+def test_invalid_impact_distance_validation_error():
+    """Verify input validation rejects negative or extreme distance."""
+    res = client.post("/api/impact/calculate", json={
+        "action_type": "transit_shift",
+        "distance_km": -5.0 # Negative distance invalid
+    })
+    assert res.status_code == 422
+
+def test_community_report_sanitization_and_fuzzing():
+    """Verify incident reports round coordinates to 2 decimal places and sanitize HTML."""
+    res = client.post("/api/community/reports", json={
+        "city": "New Delhi",
+        "location_name": "<b>Sector 5 Park</b>",
+        "latitude": 28.618429, # Should fuzz to 28.62
+        "longitude": 77.209142, # Should fuzz to 77.21
+        "incident_type": "Waste burning",
+        "description": "<script>alert('hack')</script>Open bonfire emitting thick black smoke",
+        "severity": "High",
+        "privacy_level": "Anonymous"
+    })
+    assert res.status_code == 200
+    data = res.json()
+    assert "report" in data
+    report = data["report"]
+    assert report["latitude"] == 28.62
+    assert report["longitude"] == 77.21
+    assert "<script>" not in report["description"]
+    assert "retention_policy" in data
+
+def test_community_upvote_not_found():
+    """Verify upvoting a non-existent report returns 404."""
+    res = client.post("/api/community/reports/999999/upvote")
+    assert res.status_code == 404
+
+def test_response_timing_header_present():
+    """Verify RequestTimingMiddleware attaches execution duration in milliseconds."""
+    res = client.get("/")
+    assert "X-Response-Time-Ms" in res.headers
+    duration = float(res.headers["X-Response-Time-Ms"])
+    assert duration >= 0.0

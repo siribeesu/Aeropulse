@@ -3,19 +3,15 @@ import {
   Calculator, 
   TrendingDown, 
   Fuel, 
-  DollarSign, 
-  Trees, 
+  DollarSign,
   Award, 
   Info, 
   Plus, 
-  Check, 
   Car, 
   Bus, 
   Bike, 
-  Zap, 
-  Calendar,
-  Layers,
-  ArrowRight
+  Zap,
+  Layers
 } from 'lucide-react';
 import { 
   BarChart, 
@@ -39,7 +35,7 @@ export const ImpactTrackerView: React.FC<ImpactTrackerViewProps> = ({ userProfil
   const [tripsPerWeek, setTripsPerWeek] = useState<number>(5);
   const [baselineMode, setBaselineMode] = useState<string>('Petrol Car');
   const [newMode, setNewMode] = useState<string>('Metro / Train');
-  const [electricityKwh, setElectricityKwh] = useState<number>(20);
+  const electricityKwh = 20;
 
   // Live Calculator Output
   const [calcResult, setCalcResult] = useState<any>(null);
@@ -65,27 +61,32 @@ export const ImpactTrackerView: React.FC<ImpactTrackerViewProps> = ({ userProfil
   };
 
   useEffect(() => {
-    loadData();
+    let isMounted = true;
+    api.getImpactSummary().then(sum => {
+      if (isMounted) setSummary(sum);
+    }).catch(console.error);
+
+    api.getImpactLogs().then(l => {
+      if (isMounted) setLogs(l || []);
+    }).catch(console.error);
+
+    return () => { isMounted = false; };
   }, []);
 
-  const runCalculation = async () => {
-    try {
-      const res = await api.calculateImpact({
-        action_type: 'transit_shift',
-        distance_km: distanceKm,
-        trips_per_week: tripsPerWeek,
-        baseline_mode: baselineMode,
-        new_mode: newMode,
-        electricity_kwh_reduced_monthly: electricityKwh
-      });
-      setCalcResult(res);
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
   useEffect(() => {
-    runCalculation();
+    let isMounted = true;
+    api.calculateImpact({
+      action_type: 'transit_shift',
+      distance_km: distanceKm,
+      trips_per_week: tripsPerWeek,
+      baseline_mode: baselineMode,
+      new_mode: newMode,
+      electricity_kwh_reduced_monthly: electricityKwh
+    }).then(res => {
+      if (isMounted) setCalcResult(res);
+    }).catch(console.error);
+
+    return () => { isMounted = false; };
   }, [distanceKm, tripsPerWeek, baselineMode, newMode, electricityKwh]);
 
   const handleSaveTrip = async (e: React.FormEvent) => {
@@ -134,7 +135,7 @@ export const ImpactTrackerView: React.FC<ImpactTrackerViewProps> = ({ userProfil
             Personal Impact & Emissions Tracker
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Measure avoided greenhouse gas emissions, fuel conservation, and economic savings.
+            {userProfile?.name ? `Personal ledger for ${userProfile.name} in ${userProfile.city}: ` : ''}Measure avoided greenhouse gas emissions, fuel conservation, and economic savings.
           </p>
         </div>
 

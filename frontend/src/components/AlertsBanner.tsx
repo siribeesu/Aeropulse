@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, AlertCircle, CheckCircle, Info, X, ShieldAlert, ArrowRight } from 'lucide-react';
+import { AlertTriangle, AlertCircle, CheckCircle, Info, X, ArrowRight } from 'lucide-react';
 import { AlertItem } from '../types';
 
 interface AlertsBannerProps {

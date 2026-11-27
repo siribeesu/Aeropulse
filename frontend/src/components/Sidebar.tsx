@@ -143,8 +143,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
               Live Sensor Feed
             </span>
-            <span className="text-[10px] font-mono bg-slate-200/60 px-1.5 py-0.5 rounded text-slate-600">
-              Open-Meteo
+            <span className="text-[10px] font-mono bg-slate-200/60 px-1.5 py-0.5 rounded text-slate-700 font-bold">
+              {airData ? `${airData.pollutants.aqi_us} AQI` : 'Open-Meteo'}
             </span>
           </div>
 

@@ -19,7 +19,7 @@ import { CommunityView } from './views/CommunityView';
 
 import { AirQualityData, UserProfile } from './types';
 import { api } from './api';
-import { RefreshCw, AlertCircle, Wind, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, Wind, CheckCircle2 } from 'lucide-react';
 
 export const App: React.FC = () => {
   const [currentTab, setCurrentTab] = useState<NavTab>('landing');
