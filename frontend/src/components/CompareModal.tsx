@@ -22,20 +22,32 @@ export const CompareModal: React.FC<CompareModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [newCityName, setNewCityName] = useState('');
 
-  if (!isOpen) return null;
+  const PRESET_PAIRS = [
+    { label: "Delhi vs London", pair: [{ name: "New Delhi", latitude: 28.6139, longitude: 77.2090 }, { name: "London", latitude: 51.5074, longitude: -0.1278 }] },
+    { label: "Beijing vs NYC", pair: [{ name: "Beijing", latitude: 39.9042, longitude: 116.4074 }, { name: "New York", latitude: 40.7128, longitude: -74.0060 }] },
+    { label: "Lahore vs Dubai", pair: [{ name: "Lahore", latitude: 31.5497, longitude: 74.3436 }, { name: "Dubai", latitude: 25.2048, longitude: 55.2708 }] },
+    { label: "Tokyo vs Mumbai", pair: [{ name: "Tokyo", latitude: 35.6762, longitude: 139.6503 }, { name: "Mumbai", latitude: 19.0760, longitude: 72.8777 }] }
+  ];
 
-  const handleRunComparison = async () => {
+  const handleRunComparison = async (cities = citiesToCompare) => {
     setLoading(true);
     try {
-      const data = await api.compareLocations(citiesToCompare);
+      const data = await api.compareLocations(cities);
       setResults(data || []);
     } catch (e) {
       console.error(e);
-      alert("Failed to compare cities.");
     } finally {
       setLoading(false);
     }
   };
+
+  React.useEffect(() => {
+    if (isOpen) {
+      handleRunComparison();
+    }
+  }, [isOpen]);
+
+  if (!isOpen) return null;
 
   const handleAddCity = async () => {
     if (!newCityName.trim()) return;
@@ -105,6 +117,24 @@ export const CompareModal: React.FC<CompareModalProps> = ({
               ))}
             </div>
 
+            {/* Preset Comparison Pairs */}
+            <div className="flex items-center gap-1.5 flex-wrap pt-1">
+              <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">Presets:</span>
+              {PRESET_PAIRS.map((p, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => {
+                    setCitiesToCompare(p.pair);
+                    handleRunComparison(p.pair);
+                  }}
+                  className="px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold transition"
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+
             {/* Add new city */}
             {citiesToCompare.length < 4 && (
               <div className="flex gap-2 pt-1">
@@ -123,7 +153,7 @@ export const CompareModal: React.FC<CompareModalProps> = ({
                   <Plus className="w-3.5 h-3.5" /> Add City
                 </button>
                 <button
-                  onClick={handleRunComparison}
+                  onClick={() => handleRunComparison()}
                   disabled={loading}
                   className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-xs transition"
                 >

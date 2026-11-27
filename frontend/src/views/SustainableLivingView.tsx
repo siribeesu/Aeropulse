@@ -41,6 +41,10 @@ export const SustainableLivingView: React.FC<SustainableLivingViewProps> = ({
 
   const categories = ['All', 'Mobility', 'Clean Cooking', 'Zero Waste & Anti-Burning', 'Home Energy'];
 
+  const committedPractices = practices.filter(p => committedIds.includes(p.id));
+  const totalCommittedCO2 = committedPractices.reduce((acc, p) => acc + (p.co2_avoided_kg_annual || 0), 0);
+  const totalCommittedFuel = committedPractices.reduce((acc, p) => acc + (p.fuel_saved_liters_annual || 0), 0);
+
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-300">
       
@@ -69,6 +73,38 @@ export const SustainableLivingView: React.FC<SustainableLivingViewProps> = ({
           <span>Calculate My Commute Savings</span>
           <ArrowRight className="w-4 h-4" />
         </button>
+      </div>
+
+      {/* Pledged Habits Impact Live Counter */}
+      <div className="p-4 rounded-3xl bg-gradient-to-r from-emerald-950 via-teal-950 to-slate-900 text-white shadow-xs border border-emerald-800/50 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shadow-inner shrink-0">
+            <CheckCircle2 className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              Your Pledged Clean-Air Habits
+              <span className="text-[10px] bg-emerald-400/20 text-emerald-200 border border-emerald-400/30 px-2 py-0.2 rounded-full font-bold">
+                {committedIds.length} Active
+              </span>
+            </h3>
+            <p className="text-xs text-emerald-100/80">
+              Pledging low-emission habits eliminates localized emissions directly in your neighborhood.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4 text-xs font-semibold">
+          <div className="text-center px-3 py-1.5 rounded-xl bg-white/10 border border-white/10">
+            <span className="text-[10px] font-bold text-emerald-200 uppercase tracking-wider block">Avoided CO2</span>
+            <span className="text-sm font-black text-white">{totalCommittedCO2} kg/yr</span>
+          </div>
+
+          <div className="text-center px-3 py-1.5 rounded-xl bg-white/10 border border-white/10">
+            <span className="text-[10px] font-bold text-amber-200 uppercase tracking-wider block">Fuel Conserved</span>
+            <span className="text-sm font-black text-white">{totalCommittedFuel} L/yr</span>
+          </div>
+        </div>
       </div>
 
       {/* Category Filter Pills */}
