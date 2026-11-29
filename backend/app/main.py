@@ -49,15 +49,15 @@ async def lifespan(app: FastAPI):
                 "PRODUCTION WARNING: Insecure default JWT_SECRET_KEY detected. Please configure a unique secret key in your environment."
             )
 
-        # Ensure schema is ready
-        Base.metadata.create_all(bind=engine)
-        logger.info("Database schema verified.")
+        # Ensure schema is ready (in production, migrations are managed by Alembic)
+        if settings.ENVIRONMENT == "production":
+            logger.info("Production mode: Database schema is managed via Alembic migrations.")
+        else:
+            Base.metadata.create_all(bind=engine)
+            logger.info("Database schema initialized (development/testing mode).")
     except Exception as e:
         logger.error(f"Database initialization error: {e}")
-        if (
-            settings.ENVIRONMENT == "production"
-            and "sqlite" not in settings.DATABASE_URL
-        ):
+        if settings.ENVIRONMENT == "production" and "sqlite" not in settings.DATABASE_URL:
             # In production PostgreSQL, fail startup if database connection fails
             raise RuntimeError(f"Fatal database initialization failure: {e}") from e
 
@@ -201,10 +201,12 @@ def health_ready():
 @app.get("/metrics")
 @app.get("/api/metrics")
 def get_operational_metrics():
-    """Telemetry, latency indicators, cache statistics, and AI cost tracking."""
+    """Telemetry, latency percentiles (p50, p95, p99), cache statistics, and AI cost tracking."""
+    from .middleware import get_latency_metrics
     from .services.air_quality import get_air_quality_telemetry
 
     return {
+        "latency_percentiles": get_latency_metrics(),
         "ai_usage_and_costs": get_ai_cost_stats(),
         "air_quality_telemetry": get_air_quality_telemetry(),
         "version": settings.VERSION,

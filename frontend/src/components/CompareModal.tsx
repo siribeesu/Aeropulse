@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Scale, Plus, RefreshCw, MapPin } from 'lucide-react';
 import { AirQualityData } from '../types';
 import { api } from '../api';
+import { getAqiBreakpoint } from '../constants/aqi';
 
 interface CompareModalProps {
   isOpen: boolean;
@@ -83,12 +84,8 @@ export const CompareModal: React.FC<CompareModalProps> = ({
   };
 
   const getAqiColor = (aqi: number) => {
-    if (aqi <= 50) return 'text-emerald-600 bg-emerald-50 border-emerald-200';
-    if (aqi <= 100) return 'text-amber-600 bg-amber-50 border-amber-200';
-    if (aqi <= 150) return 'text-orange-600 bg-orange-50 border-orange-200';
-    if (aqi <= 200) return 'text-red-600 bg-red-50 border-red-200';
-    if (aqi <= 300) return 'text-purple-600 bg-purple-50 border-purple-200';
-    return 'text-rose-950 bg-rose-50 border-rose-200';
+    const bp = getAqiBreakpoint(aqi);
+    return `${bp.textClass} ${bp.bgGlowClass} ${bp.borderClass}`;
   };
 
   return (

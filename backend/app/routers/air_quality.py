@@ -11,9 +11,7 @@ router = APIRouter(prefix="/air-quality", tags=["Air Quality"])
 
 
 class CompareRequest(BaseModel):
-    cities: list[
-        dict[str, Any]
-    ]  # [{"name": "New Delhi", "lat": 28.61, "lon": 77.20}, ...]
+    cities: list[dict[str, Any]]  # [{"name": "New Delhi", "lat": 28.61, "lon": 77.20}, ...]
 
 
 @router.get("/current")
@@ -25,9 +23,7 @@ async def get_current_air_quality(
     try:
         return await fetch_real_air_quality(lat=lat, lon=lon, city_name=city)
     except Exception as e:
-        raise HTTPException(
-            status_code=500, detail=f"Failed to fetch air quality: {e!s}"
-        ) from e
+        raise HTTPException(status_code=500, detail=f"Failed to fetch air quality: {e!s}") from e
 
 
 @router.get("/search")
@@ -44,9 +40,7 @@ async def search_city_locations(
 @router.post("/compare")
 async def compare_locations(req: CompareRequest):
     if not req.cities:
-        raise HTTPException(
-            status_code=400, detail="At least one city is required for comparison."
-        )
+        raise HTTPException(status_code=400, detail="At least one city is required for comparison.")
 
     tasks = []
     for c in req.cities[:4]:  # limit to 4 comparisons

@@ -9,9 +9,7 @@ class CircuitBreakerOpenException(Exception):
 
 
 class CircuitBreaker:
-    def __init__(
-        self, name: str, failure_threshold: int = 5, recovery_timeout: float = 30.0
-    ):
+    def __init__(self, name: str, failure_threshold: int = 5, recovery_timeout: float = 30.0):
         self.name = name
         self.failure_threshold = failure_threshold
         self.recovery_timeout = recovery_timeout

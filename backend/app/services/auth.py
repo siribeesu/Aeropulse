@@ -20,9 +20,7 @@ def hash_password(password: str) -> str:
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a plain text password against a bcrypt hash."""
     try:
-        return bcrypt.checkpw(
-            plain_password.encode("utf-8"), hashed_password.encode("utf-8")
-        )
+        return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
     except Exception:
         return False
 
@@ -40,17 +38,13 @@ def create_access_token(
         )
 
     to_encode.update({"exp": expire, "iat": datetime.datetime.utcnow()})
-    return jwt.encode(
-        to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM
-    )
+    return jwt.encode(to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
 
 def decode_access_token(token: str) -> dict[str, Any] | None:
     """Decode and validate a JWT access token."""
     try:
-        return jwt.decode(
-            token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM]
-        )
+        return jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
     except (jwt.PyJWTError, Exception):
         return None
 
@@ -70,9 +64,7 @@ def extract_token_from_request(request: Request) -> str | None:
     return None
 
 
-def get_current_user_optional(
-    request: Request, db: Session = Depends(get_db)
-) -> User | None:
+def get_current_user_optional(request: Request, db: Session = Depends(get_db)) -> User | None:
     """Return authenticated User if token is present and valid; else None."""
     token = extract_token_from_request(request)
     if not token:

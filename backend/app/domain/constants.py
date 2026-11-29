@@ -84,11 +84,11 @@ AQI_TIERS: list[AQIBreakpoint] = [
 # WHO 2021 Guideline 24-hour mean exposure limits (in µg/m³)
 WHO_2021_GUIDELINES = {
     "pm2_5": 15.0,  # µg/m³ 24h
-    "pm10": 45.0,   # µg/m³ 24h
-    "no2": 25.0,    # µg/m³ 24h
-    "so2": 40.0,    # µg/m³ 24h
-    "o3": 100.0,    # µg/m³ 8h peak
-    "co": 4.0,      # mg/m³ 24h
+    "pm10": 45.0,  # µg/m³ 24h
+    "no2": 25.0,  # µg/m³ 24h
+    "so2": 40.0,  # µg/m³ 24h
+    "o3": 100.0,  # µg/m³ 8h peak
+    "co": 4.0,  # mg/m³ 24h
 }
 
 # Coordinate boundaries

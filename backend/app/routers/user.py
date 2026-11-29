@@ -25,11 +25,7 @@ def get_or_create_session_id(
     if auth_user:
         return auth_user.id
 
-    if (
-        x_session_id
-        and len(x_session_id) <= 64
-        and re.match(r"^[a-zA-Z0-9_\-]+$", x_session_id)
-    ):
+    if x_session_id and len(x_session_id) <= 64 and re.match(r"^[a-zA-Z0-9_\-]+$", x_session_id):
         return x_session_id
     return str(uuid.uuid4())
 

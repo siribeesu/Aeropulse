@@ -103,24 +103,18 @@ async def generate_ai_chat_response(
             )
 
             # Format context string
-            context_str = _build_context_prompt(
-                clean_message, aqi_context, user_profile
-            )
+            context_str = _build_context_prompt(clean_message, aqi_context, user_profile)
 
             # Format chat history
             gemini_history = []
             for msg in conversation_history[-6:]:
                 role = "user" if msg.get("role") == "user" else "model"
-                gemini_history.append(
-                    {"role": role, "parts": [msg.get("content", "")[:1000]]}
-                )
+                gemini_history.append({"role": role, "parts": [msg.get("content", "")[:1000]]})
 
             chat = model.start_chat(history=gemini_history)
 
             # Enforce 6.0 second timeout to protect upstream latency SLAs
-            response = await asyncio.wait_for(
-                chat.send_message_async(context_str), timeout=6.0
-            )
+            response = await asyncio.wait_for(chat.send_message_async(context_str), timeout=6.0)
             raw_text = response.text
 
             structured = _parse_structured_sections(raw_text)
@@ -138,9 +132,7 @@ async def generate_ai_chat_response(
             _AI_STATS["gemini_calls"] += 1
             _AI_STATS["estimated_input_tokens"] += int(in_tok)
             _AI_STATS["estimated_output_tokens"] += int(out_tok)
-            _AI_STATS["estimated_cost_usd"] += (in_tok * 0.000000075) + (
-                out_tok * 0.0000003
-            )
+            _AI_STATS["estimated_cost_usd"] += (in_tok * 0.000000075) + (out_tok * 0.0000003)
 
             result = {
                 "reply": clean_text,
@@ -167,9 +159,7 @@ async def generate_ai_chat_response(
 
     # Built-in High Precision Contextual Environmental AI Engine
     _AI_STATS["fallback_calls"] += 1
-    fallback_res = _generate_expert_contextual_response(
-        clean_message, aqi_context, user_profile
-    )
+    fallback_res = _generate_expert_contextual_response(clean_message, aqi_context, user_profile)
     _ADVICE_CACHE[cache_key] = (fallback_res, now + ADVICE_CACHE_TTL)
     return fallback_res
 
@@ -334,9 +324,7 @@ def _generate_expert_contextual_response(
 
     aqi = pollutants.get("aqi_us") if has_live_telemetry else None
     category = (
-        pollutants.get("aqi_category", "Unknown")
-        if has_live_telemetry
-        else "Data Feed Offline"
+        pollutants.get("aqi_category", "Unknown") if has_live_telemetry else "Data Feed Offline"
     )
     pm25 = pollutants.get("pm2_5") if has_live_telemetry else None
     temp = weather.get("temperature") if weather else None
@@ -402,9 +390,7 @@ def _generate_expert_contextual_response(
             impact = "Replacing automobile transit with outdoor active commuting (cycling/walking) avoids ~0.17 kg CO2e per passenger-kilometer (Source: UK DEFRA 2023 Factors)."
 
     # 2. Window Opening / Ventilation Query
-    elif any(
-        k in q for k in ["window", "ventilate", "ventilation", "open", "fresh air"]
-    ):
+    elif any(k in q for k in ["window", "ventilate", "ventilation", "open", "fresh air"]):
         if not has_live_telemetry or (aqi and aqi > 150):
             situation = build_situation_text("high")
             risk = "Opening exterior windows during smog spells rapidly contaminates indoor spaces; ambient PM2.5 and nitrogen dioxide (NO2) equilibrate with indoor air within 10 to 15 minutes."

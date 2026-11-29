@@ -20,22 +20,16 @@ class Settings:
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
 
     # Performance & Resilience Constants
-    EXTERNAL_API_TIMEOUT_SECONDS: float = float(
-        os.getenv("EXTERNAL_API_TIMEOUT_SECONDS", "8.0")
-    )
+    EXTERNAL_API_TIMEOUT_SECONDS: float = float(os.getenv("EXTERNAL_API_TIMEOUT_SECONDS", "8.0"))
     EXTERNAL_API_MAX_RETRIES: int = int(os.getenv("EXTERNAL_API_MAX_RETRIES", "3"))
     CACHE_TTL_SECONDS: int = int(os.getenv("CACHE_TTL_SECONDS", "900"))  # 15 minutes
 
     # Security & Rate Limiting
     RATE_LIMIT_ENABLED: bool = os.getenv("RATE_LIMIT_ENABLED", "True").lower() == "true"
-    RATE_LIMIT_REQUESTS_PER_MINUTE: int = int(
-        os.getenv("RATE_LIMIT_REQUESTS_PER_MINUTE", "120")
-    )
+    RATE_LIMIT_REQUESTS_PER_MINUTE: int = int(os.getenv("RATE_LIMIT_REQUESTS_PER_MINUTE", "120"))
 
     # Database (supports PostgreSQL and SQLite with pooling)
-    _default_db_path = (
-        "/tmp/aeropulse.db" if os.getenv("VERCEL") else f"{BASE_DIR}/aeropulse.db"
-    )
+    _default_db_path = "/tmp/aeropulse.db" if os.getenv("VERCEL") else f"{BASE_DIR}/aeropulse.db"
     DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{_default_db_path}")
     DB_POOL_SIZE: int = int(os.getenv("DB_POOL_SIZE", "10"))
     DB_MAX_OVERFLOW: int = int(os.getenv("DB_MAX_OVERFLOW", "20"))
@@ -56,9 +50,7 @@ class Settings:
         os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440")
     )  # 24 hours
     COOKIE_SECURE: bool = (
-        os.getenv(
-            "COOKIE_SECURE", "false" if ENVIRONMENT != "production" else "true"
-        ).lower()
+        os.getenv("COOKIE_SECURE", "false" if ENVIRONMENT != "production" else "true").lower()
         == "true"
     )
 
@@ -66,9 +58,7 @@ class Settings:
     TRUSTED_PROXIES: str = os.getenv("TRUSTED_PROXIES", "127.0.0.1,::1")
 
     # Server
-    HOST: str = os.getenv(
-        "HOST", "0.0.0.0" if ENVIRONMENT == "production" else "127.0.0.1"
-    )
+    HOST: str = os.getenv("HOST", "0.0.0.0" if ENVIRONMENT == "production" else "127.0.0.1")
     PORT: int = int(os.getenv("PORT", "8000"))
 
     # CORS Origin Whitelist - Explicit Allowlist (No Wildcards with credentials)

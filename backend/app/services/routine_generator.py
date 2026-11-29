@@ -27,9 +27,7 @@ def generate_smart_daily_routine(
             f"Run bedroom/living room air purifier on high speed for 30 minutes after waking."
         )
         morning_tier = "High Alert"
-        morning_eco = (
-            "Eliminate short vehicle cold-starts; batch morning travel if necessary."
-        )
+        morning_eco = "Eliminate short vehicle cold-starts; batch morning travel if necessary."
     elif aqi > 100:
         morning_title = "Cautious Morning Routine"
         morning_advisable = False
@@ -39,9 +37,7 @@ def generate_smart_daily_routine(
             f"should remain indoors. Wear an N95 mask if walking near main thoroughfares. Postpone window airing until solar heating picks up."
         )
         morning_tier = "Moderate Caution"
-        morning_eco = (
-            "Walk or cycle short neighborhood distances (< 1 km) instead of driving."
-        )
+        morning_eco = "Walk or cycle short neighborhood distances (< 1 km) instead of driving."
     else:
         morning_title = "Fresh Air Morning Recreation"
         morning_advisable = True
@@ -51,7 +47,9 @@ def generate_smart_daily_routine(
             f"Open windows for 20 minutes across opposite rooms to flush overnight indoor CO2 buildup."
         )
         morning_tier = "Safe / Optimal"
-        morning_eco = "Commute via bicycle or walking to enjoy clean air and zero tailpipe emissions."
+        morning_eco = (
+            "Commute via bicycle or walking to enjoy clean air and zero tailpipe emissions."
+        )
 
     # Afternoon Logic
     if aqi > 150:
@@ -63,7 +61,9 @@ def generate_smart_daily_routine(
             f"use this window. Keep vehicle ventilation on internal recirculation mode. In office or study rooms, close blinds to regulate temperature."
         )
         afternoon_tier = "Restricted"
-        afternoon_eco = "Switch to public transit or carpooling for return commute; avoid peak traffic jams."
+        afternoon_eco = (
+            "Switch to public transit or carpooling for return commute; avoid peak traffic jams."
+        )
     else:
         afternoon_title = "Productive Afternoon & Natural Light"
         afternoon_advisable = True
@@ -73,9 +73,7 @@ def generate_smart_daily_routine(
             "Natural cross-ventilation in home or workspace is safe."
         )
         afternoon_tier = "Safe"
-        afternoon_eco = (
-            "Maximize natural daylighting to reduce electric illumination consumption."
-        )
+        afternoon_eco = "Maximize natural daylighting to reduce electric illumination consumption."
 
     # Evening Logic
     if aqi > 180:
@@ -88,7 +86,9 @@ def generate_smart_daily_routine(
             "Avoid burning decorative candles, incense sticks, or mosquito coils."
         )
         evening_tier = "High Alert"
-        evening_eco = "Batch meal preparation and use induction or microwave to reduce open combustion."
+        evening_eco = (
+            "Batch meal preparation and use induction or microwave to reduce open combustion."
+        )
     elif aqi > 100:
         evening_title = "Moderate Evening Transition"
         evening_advisable = False
@@ -108,9 +108,7 @@ def generate_smart_daily_routine(
             "Ensure balanced kitchen ventilation when preparing dinner."
         )
         evening_tier = "Safe"
-        evening_eco = (
-            "Support local neighborhood shops on foot to cut motorized grocery trips."
-        )
+        evening_eco = "Support local neighborhood shops on foot to cut motorized grocery trips."
 
     # Night Logic
     night_title = "Restorative Bedroom Air & Allergen Shield"
@@ -129,7 +127,9 @@ def generate_smart_daily_routine(
             "Run purifier on eco mode or keep a bedroom window cracked if outdoor AQI remains below 50."
         )
         night_tier = "Standard Clean Sleeping"
-    night_eco = "Enable sleep timers on air purifiers and climate control to prevent idle electrical draw."
+    night_eco = (
+        "Enable sleep timers on air purifiers and climate control to prevent idle electrical draw."
+    )
 
     # Personalized Notes
     notes = [

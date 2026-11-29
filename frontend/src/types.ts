@@ -241,9 +241,13 @@ export interface LocationComparisonItem {
 }
 
 export interface ImpactCalculationResult {
-  co2_avoided_kg_annual: number;
-  fuel_saved_liters_annual: number;
-  money_saved_usd_annual: number;
-  tree_absorption_days_equivalent: number;
-  formula_basis: string;
+  co2_avoided_kg_per_week: number;
+  co2_avoided_kg_per_year: number;
+  fuel_saved_liters_per_year: number;
+  money_saved_per_year: number;
+  distance_covered_sustainably_weekly: number;
+  personal_sustainability_score: number;
+  equivalent_trees_planted: number;
+  emission_factors_used: Record<string, string>;
+  distinction_note: string;
 }

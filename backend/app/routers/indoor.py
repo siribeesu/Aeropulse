@@ -8,9 +8,7 @@ class CadrCalcRequest(BaseModel):
     room_length_ft: float
     room_width_ft: float
     ceiling_height_ft: float = 8.0
-    desired_ach: int = (
-        4  # Air Changes per Hour (4-5 recommended for allergy/smog protection)
-    )
+    desired_ach: int = 4  # Air Changes per Hour (4-5 recommended for allergy/smog protection)
 
 
 INDOOR_SOLUTIONS = [

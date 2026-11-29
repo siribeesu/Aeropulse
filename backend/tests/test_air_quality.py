@@ -80,9 +80,7 @@ def _create_mock_client():
 
 def test_fetch_real_air_quality_delhi():
     """Verify atmospheric ingestion returns complete telemetry for New Delhi."""
-    with patch(
-        "app.services.air_quality.get_http_client", return_value=_create_mock_client()
-    ):
+    with patch("app.services.air_quality.get_http_client", return_value=_create_mock_client()):
         _CACHE.clear()
         data = asyncio.run(fetch_real_air_quality(28.6139, 77.2090, "New Delhi"))
 
@@ -102,9 +100,7 @@ def test_fetch_real_air_quality_delhi():
 
 def test_air_quality_cache_hit():
     """Verify in-memory LRU cache serves subsequent requests instantly."""
-    with patch(
-        "app.services.air_quality.get_http_client", return_value=_create_mock_client()
-    ):
+    with patch("app.services.air_quality.get_http_client", return_value=_create_mock_client()):
         _CACHE.clear()
         lat, lon = 28.6139, 77.2090
         first_call = asyncio.run(fetch_real_air_quality(lat, lon, "New Delhi"))

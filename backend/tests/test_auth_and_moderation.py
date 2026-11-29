@@ -54,15 +54,11 @@ def test_auth_registration_and_login_flow():
     assert res_dup.status_code == 400
 
     # 3. Login with wrong password
-    res_wrong = client.post(
-        "/api/auth/login", json={"email": email, "password": "WrongPassword!"}
-    )
+    res_wrong = client.post("/api/auth/login", json={"email": email, "password": "WrongPassword!"})
     assert res_wrong.status_code == 401
 
     # 4. Login with correct password
-    res_login = client.post(
-        "/api/auth/login", json={"email": email, "password": password}
-    )
+    res_login = client.post("/api/auth/login", json={"email": email, "password": password})
     assert res_login.status_code == 200
     token = res_login.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
@@ -99,16 +95,12 @@ def test_civic_report_repeated_upvote_prevention():
 
     # 1st upvote from a different user session should succeed
     voter_headers = {"X-Session-ID": "voter_session_unique_2"}
-    res_up1 = client.post(
-        f"/api/community/reports/{report_id}/upvote", headers=voter_headers
-    )
+    res_up1 = client.post(f"/api/community/reports/{report_id}/upvote", headers=voter_headers)
     assert res_up1.status_code == 200
     assert res_up1.json()["success"] is True
 
     # 2nd upvote from the same voter should be blocked (400)
-    res_up2 = client.post(
-        f"/api/community/reports/{report_id}/upvote", headers=voter_headers
-    )
+    res_up2 = client.post(f"/api/community/reports/{report_id}/upvote", headers=voter_headers)
     assert res_up2.status_code == 400
     msg = res_up2.json().get("message") or res_up2.json().get("detail", "")
     assert "already upvoted" in msg.lower()
@@ -162,9 +154,7 @@ def test_moderator_controls_and_audit_history():
     assert res_status.json()["new_status"] == "verified"
 
     # View audit log
-    res_audit = client.get(
-        f"/api/community/reports/{rep_id}/audit-logs", headers=mod_headers
-    )
+    res_audit = client.get(f"/api/community/reports/{rep_id}/audit-logs", headers=mod_headers)
     assert res_audit.status_code == 200
     logs = res_audit.json()
     assert len(logs) >= 1

@@ -27,16 +27,24 @@ jobs:
           pip install -r backend/requirements.txt
           pip install ruff
 
-      - name: Run Backend Lint with Ruff
+      - name: Run Backend Lint and Format with Ruff
         run: |
           ruff check backend
+          ruff format --check backend
+
+      - name: Validate Alembic Database Migrations
+        env:
+          DATABASE_URL: "sqlite:///./aeropulse_ci.db"
+        run: |
+          cd backend
+          alembic upgrade head
 
       - name: Run Backend Pytest Suite with Coverage Enforcement
         env:
           ENVIRONMENT: test
           RATE_LIMIT_ENABLED: "false"
         run: |
-          python -m pytest --cov=backend/app --cov-report=term-missing --cov-fail-under=70 backend/tests -v
+          python -m pytest --cov=backend/app --cov-report=term-missing --cov-fail-under=75 backend/tests -v
 
   frontend-test-and-build:
     name: Frontend Lint, Tests & Production Build
@@ -67,3 +75,21 @@ jobs:
       - name: Run Production TypeScript & Vite Build
         working-directory: frontend
         run: npm run build
+
+  container-build-check:
+    name: Container Build & Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Backend Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: false
+          tags: aeropulse-backend:ci-check

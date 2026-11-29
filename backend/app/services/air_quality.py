@@ -82,17 +82,13 @@ async def fetch_real_air_quality(
 
     # Check circuit breaker state to protect upstream and prevent cascading latency
     if not open_meteo_circuit.can_execute():
-        logger.warning(
-            "Open-Meteo circuit breaker is OPEN. Serving stale/fallback telemetry."
-        )
+        logger.warning("Open-Meteo circuit breaker is OPEN. Serving stale/fallback telemetry.")
         async with _CACHE_LOCK:
             fut = _IN_FLIGHT_FETCHES.pop(cache_key, None)
             if cache_key in _CACHE:
                 stale_data = _CACHE[cache_key]["data"]
                 stale_data["city"] = city_name
-                stale_data["source"] = (
-                    "Cached Atmospheric Observation (Circuit Breaker Protected)"
-                )
+                stale_data["source"] = "Cached Atmospheric Observation (Circuit Breaker Protected)"
                 if fut and not fut.done():
                     fut.set_result(stale_data)
                 return stale_data
@@ -125,9 +121,7 @@ async def fetch_real_air_quality(
             aq_res, weather_res = await asyncio.gather(aq_task, weather_task)
 
             if aq_res.status_code != 200:
-                raise RuntimeError(
-                    f"Open-Meteo AQ API returned HTTP {aq_res.status_code}"
-                )
+                raise RuntimeError(f"Open-Meteo AQ API returned HTTP {aq_res.status_code}")
             if weather_res.status_code != 200:
                 raise RuntimeError(
                     f"Open-Meteo Weather API returned HTTP {weather_res.status_code}"
@@ -151,9 +145,7 @@ async def fetch_real_air_quality(
                         )
                         stale_data = _CACHE[cache_key]["data"]
                         stale_data["city"] = city_name
-                        stale_data["source"] = (
-                            "Cached Atmospheric Observation (Offline Resilient)"
-                        )
+                        stale_data["source"] = "Cached Atmospheric Observation (Offline Resilient)"
                         if fut and not fut.done():
                             fut.set_result(stale_data)
                         return stale_data
@@ -165,9 +157,7 @@ async def fetch_real_air_quality(
     if not aq_json or not weather_json:
         async with _CACHE_LOCK:
             fut = _IN_FLIGHT_FETCHES.pop(cache_key, None)
-            fb = _generate_fallback_data(
-                lat, lon, city_name, "Upstream returned empty data"
-            )
+            fb = _generate_fallback_data(lat, lon, city_name, "Upstream returned empty data")
             if fut and not fut.done():
                 fut.set_result(fb)
             return fb
@@ -179,21 +169,9 @@ async def fetch_real_air_quality(
     # Extract Pollutants with safe default guards
     pm2_5 = curr_aq.get("pm2_5") if curr_aq.get("pm2_5") is not None else 35.0
     pm10 = curr_aq.get("pm10") if curr_aq.get("pm10") is not None else 60.0
-    no2 = (
-        curr_aq.get("nitrogen_dioxide")
-        if curr_aq.get("nitrogen_dioxide") is not None
-        else 25.0
-    )
-    so2 = (
-        curr_aq.get("sulphur_dioxide")
-        if curr_aq.get("sulphur_dioxide") is not None
-        else 10.0
-    )
-    co = (
-        curr_aq.get("carbon_monoxide")
-        if curr_aq.get("carbon_monoxide") is not None
-        else 400.0
-    )
+    no2 = curr_aq.get("nitrogen_dioxide") if curr_aq.get("nitrogen_dioxide") is not None else 25.0
+    so2 = curr_aq.get("sulphur_dioxide") if curr_aq.get("sulphur_dioxide") is not None else 10.0
+    co = curr_aq.get("carbon_monoxide") if curr_aq.get("carbon_monoxide") is not None else 400.0
     o3 = curr_aq.get("ozone") if curr_aq.get("ozone") is not None else 30.0
 
     # Retrieve or calculate US AQI
@@ -255,16 +233,8 @@ async def fetch_real_air_quality(
     for i in range(start_idx, min(start_idx + 24, len(hourly_times))):
         time_str = hourly_times[i]
         hour_val = time_str.split("T")[-1] if "T" in time_str else time_str
-        p25 = (
-            hourly_pm25[i]
-            if i < len(hourly_pm25) and hourly_pm25[i] is not None
-            else pm2_5
-        )
-        p10 = (
-            hourly_pm10[i]
-            if i < len(hourly_pm10) and hourly_pm10[i] is not None
-            else pm10
-        )
+        p25 = hourly_pm25[i] if i < len(hourly_pm25) and hourly_pm25[i] is not None else pm2_5
+        p10 = hourly_pm10[i] if i < len(hourly_pm10) and hourly_pm10[i] is not None else pm10
         h_aqi = (
             hourly_aqi_list[i]
             if i < len(hourly_aqi_list) and hourly_aqi_list[i] is not None
@@ -425,9 +395,7 @@ async def fetch_real_air_quality(
     async with _CACHE_LOCK:
         if len(_CACHE) >= MAX_CACHE_ENTRIES:
             # Purge oldest 20% entries
-            oldest_keys = sorted(_CACHE.keys(), key=lambda k: _CACHE[k]["timestamp"])[
-                :100
-            ]
+            oldest_keys = sorted(_CACHE.keys(), key=lambda k: _CACHE[k]["timestamp"])[:100]
             for k in oldest_keys:
                 _CACHE.pop(k, None)
         _CACHE[cache_key] = {"data": data, "timestamp": now}

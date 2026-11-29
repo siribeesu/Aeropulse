@@ -2,7 +2,7 @@ import re
 import time
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -143,11 +143,7 @@ def get_challenges(db: Session = Depends(get_db)):
 
 @router.post("/challenges/{challenge_id}/join")
 def join_challenge(challenge_id: str, db: Session = Depends(get_db)):
-    chal = (
-        db.query(CommunityChallenge)
-        .filter(CommunityChallenge.id == challenge_id)
-        .first()
-    )
+    chal = db.query(CommunityChallenge).filter(CommunityChallenge.id == challenge_id).first()
     if chal:
         chal.participants_count += 1
         chal.co2_saved_kg += 4.5
@@ -164,9 +160,7 @@ def join_challenge(challenge_id: str, db: Session = Depends(get_db)):
 def get_community_achievements(db: Session = Depends(get_db)):
     challenges = db.query(CommunityChallenge).all()
     total_co2 = sum(c.co2_saved_kg for c in challenges) if challenges else 21469.0
-    total_participants = (
-        sum(c.participants_count for c in challenges) if challenges else 5197
-    )
+    total_participants = sum(c.participants_count for c in challenges) if challenges else 5197
 
     reports_count = db.query(CommunityReport).count()
 
@@ -186,7 +180,11 @@ def get_educational_articles():
 
 @router.get("/reports")
 def get_community_reports(
-    request: Request, include_archived: bool = False, db: Session = Depends(get_db)
+    request: Request,
+    include_archived: bool = False,
+    limit: int = Query(50, ge=1, le=100, description="Page limit"),
+    offset: int = Query(0, ge=0, description="Offset for pagination"),
+    db: Session = Depends(get_db),
 ):
     current_user = get_current_user_optional(request, db)
     is_mod = current_user and current_user.role in ["moderator", "admin"]
@@ -196,8 +194,8 @@ def get_community_reports(
         # Regular users only see pending, verified, and legacy active statuses
         query = query.filter(CommunityReport.status.notin_(["rejected", "archived"]))
 
-    reports = query.order_by(CommunityReport.created_at.desc()).all()
-    if not reports:
+    reports = query.order_by(CommunityReport.created_at.desc()).offset(offset).limit(limit).all()
+    if not reports and offset == 0:
         # Seed initial sample reports
         seed_reports = [
             CommunityReport(
@@ -302,9 +300,7 @@ def create_report(
         request.client.host if request.client else session_id
     )
     rate_key = f"rep_{session_id}_{client_ip}"
-    _check_rate_limit(
-        _REPORT_RATE_LIMITS, rate_key, max_requests=10, window_seconds=3600
-    )
+    _check_rate_limit(_REPORT_RATE_LIMITS, rate_key, max_requests=10, window_seconds=3600)
 
     # 3. Sanitize text fields to prevent XSS and HTML injection
     clean_desc = re.sub(r"<.*?>", "", req.description).strip()[:1000]
@@ -345,9 +341,7 @@ def create_report(
     return {
         "report": {
             "id": report.id,
-            "user_id": "Anonymous Resident"
-            if req.privacy_level == "Anonymous"
-            else session_id,
+            "user_id": "Anonymous Resident" if req.privacy_level == "Anonymous" else session_id,
             "city": report.city,
             "location_name": report.location_name,
             "latitude": report.latitude,
@@ -466,9 +460,7 @@ def delete_report(
         raise HTTPException(status_code=404, detail="Report not found")
 
     auth_user = get_current_user_optional(request, db)
-    is_author = report.user_id == session_id or (
-        auth_user and report.user_id == auth_user.id
-    )
+    is_author = report.user_id == session_id or (auth_user and report.user_id == auth_user.id)
     is_moderator = auth_user and auth_user.role in ["moderator", "admin"]
 
     if not (is_author or is_moderator):

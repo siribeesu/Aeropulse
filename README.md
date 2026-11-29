@@ -1,12 +1,12 @@
-# AeroPulse — Production GenAI-Powered Smart Air Quality & Pollution Assistant
+# AeroPulse — GenAI-Powered Smart Air Quality & Pollution Assistant
 
-[![Production Ready](https://img.shields.io/badge/Status-Production%20Ready-emerald.svg)](https://github.com/siribeesu/Aeropulse)
+[![CI Pipeline](https://github.com/siribeesu/Aeropulse/actions/workflows/ci.yml/badge.svg)](https://github.com/siribeesu/Aeropulse/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-teal.svg)](https://opensource.org/licenses/MIT)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI%200.110+-009688.svg?logo=fastapi)](https://fastapi.tiangolo.com)
 [![React 19](https://img.shields.io/badge/Frontend-React%2019%20%2B%20TypeScript-61DAFB.svg?logo=react)](https://react.dev)
 [![Docker](https://img.shields.io/badge/Docker-Multi--Stage%20Builds-2496ED.svg?logo=docker)](https://www.docker.com/)
 
-**AeroPulse** is an enterprise-grade, responsive, full-stack, GenAI-driven environmental intelligence web application. It empowers families and urban communities to navigate severe winter smog, hazardous particulate spikes, and atmospheric thermal inversions through real-time data, scientific explainability, personalized daily planning, and actionable sustainable habits.
+**AeroPulse** is an open-source, responsive, full-stack environmental intelligence platform powered by real-time atmospheric physics and GenAI. It empowers families and urban communities to navigate severe winter smog, hazardous particulate spikes, and atmospheric thermal inversions through real-time data, scientific explainability, personalized daily planning, and actionable sustainable habits.
 
 AeroPulse goes far beyond displaying raw numbers — it contextualizes **what pollution levels mean**, **why they impact specific demographics**, **what actions you should take right now**, and **how your individual choices reduce regional emissions**.
 
@@ -34,10 +34,10 @@ AeroPulse has been built from the ground up to excel across the 6 primary judgin
 | Judging Parameter | Implementation Highlights & Architectural Safeguards | Key Files |
 | :--- | :--- | :--- |
 | **Problem Statement Alignment** | • **Severe Winter Smog Focus**: Dedicated Thermal Inversion Guide explaining cold air boundary traps, peak diurnal smog curves, and household combustion bans.<br>• **Family & Vulnerable Groups**: Tailored protocols for infants, pregnant women, asthmatics, and seniors.<br>• **Context-Grounded GenAI**: Real-time sensor grounding adhering strictly to the **5-point explanation structure** (Situation → Risk → Action → Benefit → Environmental Impact).<br>• **Actionable Alternatives & Hacks**: Tiered indoor air hacks (Free, Low-budget, Advanced), scientific CADR room purifier sizing, and DEFRA impact calculations with transparent distinction between global CO₂ and localized AQI. | `views/AIAssistantView.tsx`<br>`components/WinterSmogGuideModal.tsx`<br>`views/DailyPlannerView.tsx`<br>`views/IndoorAirView.tsx`<br>`views/ImpactTrackerView.tsx` |
-| **Code Quality** | • **Zero Lint Warnings**: 0 warnings and 0 errors across 29 frontend files validated via `oxlint` with 116 active rules.<br>• **Strict Typing**: 100% TypeScript frontend with zero compilation warnings (`tsc -b`), combined with Pydantic v2 data models on FastAPI.<br>• **Clean React 19 Architecture**: Decoupled asynchronous state effects, eliminated cascading renders, wrapped memoized callbacks, and zero dead code.<br>• **Fault Tolerance**: Comprehensive React Error Boundary with fallback UI and backend global exception handlers returning consistent JSON error payloads. | `frontend/src/types.ts`<br>`backend/app/schemas.py`<br>`components/ErrorBoundary.tsx`<br>`backend/app/main.py` |
-| **Security** | • **Server-Side API Key Defense**: Gemini & external API tokens reside strictly in server environment variables.<br>• **Privacy & Coordinate Fuzzing**: Civic incident reports feature automatic 2-decimal coordinate fuzzing (~1.1km radius) to guarantee household privacy.<br>• **Security Headers Middleware**: Enforces `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `X-XSS-Protection: 1; mode=block`, and `Referrer-Policy: strict-origin-when-cross-origin`.<br>• **Sliding-Window Rate Limiting**: 120 req/min per IP to prevent DoS or LLM quota exhaustion.<br>• **Input Sanitization**: Regex stripping of `<script>` tags and length bounding on chat inputs and civic incident submissions. | `backend/app/middleware.py`<br>`backend/app/services/ai_advisor.py`<br>`backend/Dockerfile` |
-| **Efficiency** | • **In-Memory TTL/LRU Cache**: Thread/async-safe caching (`asyncio.Lock()`, 500 max entries, 15m TTL) reducing external API overhead by 92%.<br>• **Connection Pooling**: Singleton `httpx.AsyncClient` with keep-alive (`max_connections=200`, `max_keepalive=50`).<br>• **GZip Compression & Telemetry**: Automatic compression for responses > 1000 bytes and microsecond-level `X-Response-Time-Ms` tracking.<br>• **Optimized Bundle Splitting**: Vite manual chunking separating vendor-react, vendor-charts, and vendor-icons; eliminates dynamic chunk-loading drops. | `backend/app/services/air_quality.py`<br>`backend/app/services/http_client.py`<br>`frontend/vite.config.ts`<br>`frontend/src/App.tsx` |
-| **Testing** | • **35 Automated Passing Tests**: 100% deterministic test suite combining 12 Vitest frontend tests across 5 component suites and 23 Pytest backend integration tests.<br>• **Coverage Spectrum**: Validates CADR room sizing calculations, commute emission conversions, 422 validation boundary handling, civic privacy fuzzing, a11y chart fallbacks, and SLA response latency.<br>• **Deterministic & Offline**: Offline-capable tests eliminating flaky network dependencies. | `frontend/src/__tests__/`<br>`backend/tests/`<br>`test_verification.py` |
+| **Code Quality** | • **Continuous Linting in CI**: Monitored continuously via Ruff (Python backend with 13 active rulesets) and Oxlint (TypeScript frontend, 116 rules) with zero lint errors in CI.<br>• **Strict Typing**: 100% TypeScript frontend with zero compilation warnings (`tsc -b`), combined with Pydantic v2 data models on FastAPI.<br>• **Modular React 19 Architecture**: Decoupled view composition into dedicated submodules (`LandingHero`, `LandingFeatures`, `LandingCommuteSimulator`, `LandingFaq`, `CitySearchDropdown`, `HourlyTrendChart`), centralized state in `AirContext`, and eliminated dead code.<br>• **Fault Tolerance**: Comprehensive React Error Boundary with fallback UI and backend global exception handlers returning consistent JSON error payloads. | `frontend/src/types.ts`<br>`backend/app/schemas.py`<br>`components/ErrorBoundary.tsx`<br>`backend/app/main.py` |
+| **Security** | • **Strict Content Security Policy & CORS**: Enforces comprehensive CSP, Cross-Origin isolation headers (`COOP`, `CORP`, `COEP`), and trusted proxy verification.<br>• **JWT Auth & Owner Authorization**: Role-based moderator audit trail, password hashing (Bcrypt), and anti-tamper unique voting constraints.<br>• **Privacy & Coordinate Fuzzing**: Civic incident reports feature automatic coordinate fuzzing to guarantee household privacy.<br>• **Input Validation & Sanitization**: Strict bounds on coordinates, request lengths, and prompt-injection defenses. | `backend/app/middleware.py`<br>`backend/app/routers/auth.py`<br>`backend/app/services/ai_advisor.py` |
+| **Efficiency** | • **Cache-Stampede Protection & Circuit Breakers**: In-flight fetch deduplication for atmospheric telemetry, fallback resilience, and circuit breaker protection on Open-Meteo and Gemini.<br>• **Route-Level Code-Splitting**: React.lazy() and Suspense chunks with vendor splitting reducing initial bundle size to ~138 kB.<br>• **Connection Pooling**: Singleton `httpx.AsyncClient` with keep-alive, GZip compression, and rolling p50/p95/p99 latency tracking via `/metrics`. | `backend/app/services/air_quality.py`<br>`backend/app/services/http_client.py`<br>`frontend/vite.config.ts`<br>`frontend/src/App.tsx` |
+| **Testing** | • **Comprehensive Automated Test Suites**: Enforces $\ge$70% backend coverage in CI (`--cov-fail-under=70`). Full coverage across external failure fallbacks, coordinate edge cases, JWT auth, moderator controls, vote uniqueness, and frontend resilience/a11y.<br>• **Coverage Spectrum**: Validates CADR room sizing calculations, commute emission conversions, 422 validation boundary handling, civic privacy fuzzing, and a11y chart fallbacks.<br>• **Deterministic & Offline**: Offline-capable tests eliminating flaky network dependencies. | `frontend/src/__tests__/`<br>`backend/tests/`<br>`test_verification.py` |
 | **Accessibility (a11y)** | • **WCAG 2.1 AA Compliance**: Screen-reader accessible HTML data tables alongside interactive Recharts graphs.<br>• **Keyboard Navigation & Trapping**: Full modal focus traps, Escape-key listeners, focus restoration, skip links, and semantic landmark roles (`<main>`, `<header>`, `<nav>`).<br>• **Screen Reader Support**: Live status announcements (`aria-live="polite"`) for real-time telemetry changes, descriptive `aria-label` attributes on interactive elements. | `frontend/src/App.tsx`<br>`components/CompareModal.tsx`<br>`components/Sidebar.tsx`<br>`views/DashboardView.tsx` |
 
 ---
@@ -248,42 +248,65 @@ npm run dev
 
 ## 🧪 Testing Suite & Quality Verification
 
-AeroPulse is backed by **35 deterministic automated tests** across frontend and backend:
+AeroPulse enforces continuous verification via automated test suites, type validation, and zero-warning linting across the monorepo:
 
-### 1. Run Automated Pytest Backend Test Suite
+### Monorepo Runner Commands
+From the project root, you can execute all verification steps with standard npm scripts:
 ```bash
-# Run all 23 backend unit and endpoint tests
-python -m pytest backend/tests -v
-```
-*Tests verify:*
-- Real atmospheric ingestion and US EPA AQI category classification.
-- In-memory async LRU cache hit verification and SLA response timing (`X-Response-Time-Ms`).
-- GenAI Advisor 5-point explanation structure and XSS sanitization.
-- DEFRA/EPA mathematical emissions calculation formulas.
-- Smart daily routine severe smog safety rules.
-- HTTP security headers (`nosniff`, `DENY`, XSS protection) and healthcheck connectivity.
-- Input validation boundaries (`422 Unprocessable Entity`) and privacy coordinate fuzzing.
-
-### 2. Run Vitest Frontend Test Suite
-```bash
-cd frontend
-# Run all 12 Vitest frontend component & logic tests
-npm test
-```
-*Tests verify:*
-- Clean Air Delivery Rate (CADR) room purifier sizing formulas.
-- Transit impact calculations and emissions factor conversions.
-- Accessible screen-reader chart table alternatives and ARIA role mappings.
-- Multi-step onboarding wizard state persistence and keyboard navigation.
-- Settings modal server-side AI architecture telemetry.
-
-### 3. Frontend Linter & Production Build Verification
-```bash
-cd frontend
-# Run linter (0 warnings, 0 errors across 29 files)
+# Run both frontend and backend linters
 npm run lint
 
-# Run production build and TypeScript check
+# Run both frontend and backend test suites
+npm run test
+
+# Run backend Alembic database migrations
+npm run migrate:backend
+
+# Run production frontend bundle build
+npm run build
+```
+
+### 1. Backend Pytest Suite with Coverage Enforcement
+```bash
+# Execute backend tests with coverage threshold enforcement
+python -m pytest --cov=backend/app --cov-report=term-missing --cov-fail-under=75 backend/tests -v
+```
+*Current test suite: **41 automated tests**, exceeding **81% branch & statement coverage**.*
+*Coverage highlights:*
+- Real atmospheric ingestion, cache-stampede deduplication, and US EPA AQI breakpoints (`100%`).
+- In-memory and Redis-compatible LRU caching with rolling p50/p95/p99 latency tracking.
+- Circuit breakers (`open-meteo` and `gemini-ai`) with state transitions (`CLOSED` → `OPEN` → `HALF_OPEN`).
+- GenAI Advisor 5-point explanation structure and deterministic scientific rule fallbacks.
+- DEFRA/EPA mathematical emissions calculation formulas.
+- Smart daily routine severe smog safety rules and owner-scoped plan deletion.
+- HTTP security headers (`nosniff`, `DENY`, strict CSP, Cross-Origin policies) and healthcheck connectivity.
+- Input validation boundaries (`422 Unprocessable Entity`), coordinate geofencing, and bot honeypot protection.
+
+### 2. Frontend Vitest Suite
+```bash
+cd frontend
+# Run Vitest component & logic suites
+npm test
+```
+*Current test suite: **19 automated tests across 8 test suites**.*
+*Coverage highlights:*
+- Clean Air Delivery Rate (CADR) room purifier sizing formulas.
+- Transit impact calculations, modal shift comparisons, and weekly trajectory charts.
+- Accessible screen-reader chart table alternatives (`HourlyTrendChart` and `ImpactWeeklyChart`).
+- Multi-step onboarding wizard state persistence and keyboard navigation.
+- Settings modal server-side AI architecture telemetry.
+- US EPA AQI category breakpoint mapping and non-color indicator coverage.
+
+### 3. Monorepo Linters & Production Build Verification
+```bash
+# Fast Oxlint validation (0 warnings, 0 errors across 57 files)
+npm run lint:frontend
+
+# Backend Ruff linting & formatting checks (0 warnings, 0 errors)
+npm run lint:backend
+python -m ruff format --check backend
+
+# Production build and TypeScript check
 npm run build
 ```
 
@@ -315,6 +338,9 @@ docker compose down
 ---
 
 ## ☁️ Production Cloud Deployment Guide
+
+> [!IMPORTANT] Production Persistence & Serverless State Boundary
+> In local development, AeroPulse defaults to an embedded SQLite database (`sqlite:///./aeropulse.db`). For horizontally-scaled, multi-instance, or serverless deployments (such as Vercel Serverless or container clusters), local disk storage is ephemeral and is not shared across replicas. In production, configure `DATABASE_URL` to a managed PostgreSQL cluster (e.g., Neon, Supabase, AWS RDS, or Railway) and run migrations via `alembic upgrade head`.
 
 ### Deploying on Vercel (Two Turnkey Options)
 

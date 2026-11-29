@@ -33,9 +33,7 @@ class UserProfile(Base):
     __tablename__ = "user_profiles"
 
     id = Column(String, primary_key=True, index=True, default="default_user")
-    user_id = Column(
-        String, index=True, nullable=True
-    )  # Links to User.id when authenticated
+    user_id = Column(String, index=True, nullable=True)  # Links to User.id when authenticated
     name = Column(String, default="Resident")
     city = Column(String, default="New Delhi", index=True)
     latitude = Column(Float, default=28.6139)
@@ -47,10 +45,7 @@ class UserProfile(Base):
     household_type = Column(String, default="Apartment close to main road")
     budget_preference = Column(String, default="Moderate")
     vulnerable_members = Column(Text, default="children,elderly")
-    main_concerns = Column(
-        Text, default="Winter smog, child respiratory safety, indoor air"
-    )
-    api_key_override = Column(String, default="")
+    main_concerns = Column(Text, default="Winter smog, child respiratory safety, indoor air")
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -126,9 +121,7 @@ class ReportUpvote(Base):
     user_id = Column(String, index=True, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
-    __table_args__ = (
-        UniqueConstraint("report_id", "user_id", name="uq_report_user_upvote"),
-    )
+    __table_args__ = (UniqueConstraint("report_id", "user_id", name="uq_report_user_upvote"),)
 
 
 class ReportAuditLog(Base):

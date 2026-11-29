@@ -23,12 +23,8 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        response.headers["Strict-Transport-Security"] = (
-            "max-age=31536000; includeSubDomains"
-        )
-        response.headers["Permissions-Policy"] = (
-            "geolocation=(self), microphone=(), camera=()"
-        )
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        response.headers["Permissions-Policy"] = "geolocation=(self), microphone=(), camera=()"
         response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
         response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
         response.headers["Cross-Origin-Embedder-Policy"] = "credentialless"
@@ -55,9 +51,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         # Extract client IP securely; only trust X-Forwarded-For if peer is in TRUSTED_PROXIES or Vercel
         peer_ip = request.client.host if request.client else "127.0.0.1"
-        trusted_proxies = [
-            p.strip() for p in settings.TRUSTED_PROXIES.split(",") if p.strip()
-        ]
+        trusted_proxies = [p.strip() for p in settings.TRUSTED_PROXIES.split(",") if p.strip()]
         is_trusted_proxy = (
             peer_ip in trusted_proxies
             or getattr(settings, "TRUST_PROXY", False)
@@ -76,21 +70,14 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         # Periodic cleanup of expired rate limit entries every 5 minutes or if bounded store exceeds limit
         global _LAST_CLEANUP
-        if (
-            now - _LAST_CLEANUP > 300
-            or len(_RATE_LIMIT_STORE) > _MAX_RATE_LIMIT_ENTRIES
-        ):
-            expired_keys = [
-                ip for ip, (_, reset) in _RATE_LIMIT_STORE.items() if now > reset
-            ]
+        if now - _LAST_CLEANUP > 300 or len(_RATE_LIMIT_STORE) > _MAX_RATE_LIMIT_ENTRIES:
+            expired_keys = [ip for ip, (_, reset) in _RATE_LIMIT_STORE.items() if now > reset]
             for ip in expired_keys:
                 _RATE_LIMIT_STORE.pop(ip, None)
 
             # If still exceeding capacity under attack, evict oldest 20%
             if len(_RATE_LIMIT_STORE) > _MAX_RATE_LIMIT_ENTRIES:
-                sorted_entries = sorted(
-                    _RATE_LIMIT_STORE.items(), key=lambda item: item[1][1]
-                )
+                sorted_entries = sorted(_RATE_LIMIT_STORE.items(), key=lambda item: item[1][1])
                 for ip, _ in sorted_entries[: len(sorted_entries) // 5]:
                     _RATE_LIMIT_STORE.pop(ip, None)
 
@@ -118,6 +105,31 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
+_LATENCY_HISTORY: list[float] = []
+_MAX_LATENCY_HISTORY = 1000
+
+
+def get_latency_metrics() -> dict[str, float]:
+    """Calculate rolling latency percentiles (p50, p95, p99) and sample count."""
+    if not _LATENCY_HISTORY:
+        return {
+            "samples_count": 0,
+            "p50_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": 0.0,
+            "avg_ms": 0.0,
+        }
+    sorted_lats = sorted(_LATENCY_HISTORY)
+    n = len(sorted_lats)
+    return {
+        "samples_count": float(n),
+        "p50_ms": round(sorted_lats[int(n * 0.50)], 2),
+        "p95_ms": round(sorted_lats[min(n - 1, int(n * 0.95))], 2),
+        "p99_ms": round(sorted_lats[min(n - 1, int(n * 0.99))], 2),
+        "avg_ms": round(sum(sorted_lats) / n, 2),
+    }
+
+
 class RequestTimingMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         # Generate or propagate correlation request ID
@@ -127,6 +139,10 @@ class RequestTimingMiddleware(BaseHTTPMiddleware):
         start = time.perf_counter()
         response = await call_next(request)
         duration_ms = (time.perf_counter() - start) * 1000.0
+
+        if len(_LATENCY_HISTORY) >= _MAX_LATENCY_HISTORY:
+            _LATENCY_HISTORY.pop(0)
+        _LATENCY_HISTORY.append(duration_ms)
 
         response.headers["X-Response-Time-Ms"] = f"{duration_ms:.2f}"
         response.headers["X-Request-ID"] = req_id
@@ -155,9 +171,7 @@ class CSRFProtectionMiddleware(BaseHTTPMiddleware):
                             for allowed_origin in settings.cors_origins
                         )
                         if not allowed and settings.CORS_ORIGIN_REGEX:
-                            allowed = bool(
-                                re.match(settings.CORS_ORIGIN_REGEX, origin_clean)
-                            )
+                            allowed = bool(re.match(settings.CORS_ORIGIN_REGEX, origin_clean))
                         if not allowed:
                             return JSONResponse(
                                 status_code=403,

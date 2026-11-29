@@ -132,10 +132,7 @@ def test_cache_stampede_and_telemetry():
             mock_client.get.side_effect = [mock_aq_response, mock_weather_response]
             mock_client_factory.return_value = mock_client
 
-            tasks = [
-                fetch_real_air_quality(48.8566, 2.3522, "Paris")
-                for _ in range(5)
-            ]
+            tasks = [fetch_real_air_quality(48.8566, 2.3522, "Paris") for _ in range(5)]
             results = await asyncio.gather(*tasks)
 
             assert len(results) == 5

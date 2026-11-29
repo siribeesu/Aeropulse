@@ -20,9 +20,7 @@ async def generate_routine(
     db: Session = Depends(get_db),
 ):
     # 1. Fetch real air quality for the city/coordinates
-    aqi_data = await fetch_real_air_quality(
-        lat=req.latitude, lon=req.longitude, city_name=req.city
-    )
+    aqi_data = await fetch_real_air_quality(lat=req.latitude, lon=req.longitude, city_name=req.city)
 
     # 2. Get user profile scoped to session
     user = db.query(UserProfile).filter(UserProfile.id == session_id).first()

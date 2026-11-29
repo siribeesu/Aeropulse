@@ -44,9 +44,7 @@ def upgrade() -> None:
         ["created_at"],
         unique=False,
     )
-    op.create_index(
-        op.f("ix_report_audit_logs_id"), "report_audit_logs", ["id"], unique=False
-    )
+    op.create_index(op.f("ix_report_audit_logs_id"), "report_audit_logs", ["id"], unique=False)
     op.create_index(
         op.f("ix_report_audit_logs_report_id"),
         "report_audit_logs",
@@ -62,18 +60,14 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("report_id", "user_id", name="uq_report_user_upvote"),
     )
-    op.create_index(
-        op.f("ix_report_upvotes_id"), "report_upvotes", ["id"], unique=False
-    )
+    op.create_index(op.f("ix_report_upvotes_id"), "report_upvotes", ["id"], unique=False)
     op.create_index(
         op.f("ix_report_upvotes_report_id"),
         "report_upvotes",
         ["report_id"],
         unique=False,
     )
-    op.create_index(
-        op.f("ix_report_upvotes_user_id"), "report_upvotes", ["user_id"], unique=False
-    )
+    op.create_index(op.f("ix_report_upvotes_user_id"), "report_upvotes", ["user_id"], unique=False)
     op.create_table(
         "users",
         sa.Column("id", sa.String(), nullable=False),
@@ -89,9 +83,7 @@ def upgrade() -> None:
     op.create_index(op.f("ix_users_email"), "users", ["email"], unique=True)
     op.create_index(op.f("ix_users_id"), "users", ["id"], unique=False)
     op.create_index(op.f("ix_users_role"), "users", ["role"], unique=False)
-    op.add_column(
-        "community_reports", sa.Column("updated_at", sa.DateTime(), nullable=True)
-    )
+    op.add_column("community_reports", sa.Column("updated_at", sa.DateTime(), nullable=True))
     op.create_index(
         op.f("ix_community_reports_created_at"),
         "community_reports",
@@ -128,9 +120,7 @@ def upgrade() -> None:
         ["user_id"],
         unique=False,
     )
-    op.create_index(
-        "ix_reports_city_status", "community_reports", ["city", "status"], unique=False
-    )
+    op.create_index("ix_reports_city_status", "community_reports", ["city", "status"], unique=False)
     op.create_index(
         "ix_reports_lat_lon",
         "community_reports",
@@ -140,13 +130,9 @@ def upgrade() -> None:
     op.create_index(
         op.f("ix_impact_logs_action_type"), "impact_logs", ["action_type"], unique=False
     )
-    op.create_index(
-        op.f("ix_impact_logs_created_at"), "impact_logs", ["created_at"], unique=False
-    )
+    op.create_index(op.f("ix_impact_logs_created_at"), "impact_logs", ["created_at"], unique=False)
     op.create_index(op.f("ix_impact_logs_date"), "impact_logs", ["date"], unique=False)
-    op.create_index(
-        op.f("ix_routine_plans_city"), "routine_plans", ["city"], unique=False
-    )
+    op.create_index(op.f("ix_routine_plans_city"), "routine_plans", ["city"], unique=False)
     op.create_index(
         op.f("ix_routine_plans_created_at"),
         "routine_plans",
@@ -154,12 +140,8 @@ def upgrade() -> None:
         unique=False,
     )
     op.add_column("user_profiles", sa.Column("user_id", sa.String(), nullable=True))
-    op.create_index(
-        op.f("ix_user_profiles_city"), "user_profiles", ["city"], unique=False
-    )
-    op.create_index(
-        op.f("ix_user_profiles_user_id"), "user_profiles", ["user_id"], unique=False
-    )
+    op.create_index(op.f("ix_user_profiles_city"), "user_profiles", ["city"], unique=False)
+    op.create_index(op.f("ix_user_profiles_user_id"), "user_profiles", ["user_id"], unique=False)
     # ### end Alembic commands ###
 
 
@@ -178,16 +160,10 @@ def downgrade() -> None:
     op.drop_index("ix_reports_city_status", table_name="community_reports")
     op.drop_index(op.f("ix_community_reports_user_id"), table_name="community_reports")
     op.drop_index(op.f("ix_community_reports_status"), table_name="community_reports")
-    op.drop_index(
-        op.f("ix_community_reports_longitude"), table_name="community_reports"
-    )
+    op.drop_index(op.f("ix_community_reports_longitude"), table_name="community_reports")
     op.drop_index(op.f("ix_community_reports_latitude"), table_name="community_reports")
-    op.drop_index(
-        op.f("ix_community_reports_incident_type"), table_name="community_reports"
-    )
-    op.drop_index(
-        op.f("ix_community_reports_created_at"), table_name="community_reports"
-    )
+    op.drop_index(op.f("ix_community_reports_incident_type"), table_name="community_reports")
+    op.drop_index(op.f("ix_community_reports_created_at"), table_name="community_reports")
     op.drop_column("community_reports", "updated_at")
     op.drop_index(op.f("ix_users_role"), table_name="users")
     op.drop_index(op.f("ix_users_id"), table_name="users")
@@ -197,15 +173,9 @@ def downgrade() -> None:
     op.drop_index(op.f("ix_report_upvotes_report_id"), table_name="report_upvotes")
     op.drop_index(op.f("ix_report_upvotes_id"), table_name="report_upvotes")
     op.drop_table("report_upvotes")
-    op.drop_index(
-        op.f("ix_report_audit_logs_report_id"), table_name="report_audit_logs"
-    )
+    op.drop_index(op.f("ix_report_audit_logs_report_id"), table_name="report_audit_logs")
     op.drop_index(op.f("ix_report_audit_logs_id"), table_name="report_audit_logs")
-    op.drop_index(
-        op.f("ix_report_audit_logs_created_at"), table_name="report_audit_logs"
-    )
-    op.drop_index(
-        op.f("ix_report_audit_logs_changed_by"), table_name="report_audit_logs"
-    )
+    op.drop_index(op.f("ix_report_audit_logs_created_at"), table_name="report_audit_logs")
+    op.drop_index(op.f("ix_report_audit_logs_changed_by"), table_name="report_audit_logs")
     op.drop_table("report_audit_logs")
     # ### end Alembic commands ###

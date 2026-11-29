@@ -96,9 +96,7 @@ def test_air_quality_endpoint_offline_mock():
         "app.routers.air_quality.fetch_real_air_quality",
         new=AsyncMock(return_value=mock_data),
     ):
-        res = client.get(
-            "/api/air-quality/current?lat=28.6139&lon=77.2090&city=New%20Delhi"
-        )
+        res = client.get("/api/air-quality/current?lat=28.6139&lon=77.2090&city=New%20Delhi")
         assert res.status_code == 200
         data = res.json()
         assert data["city"] == "New Delhi"
@@ -276,9 +274,7 @@ def test_e2e_judging_journey():
         "app.routers.air_quality.fetch_real_air_quality",
         new=AsyncMock(return_value=mock_aqi),
     ):
-        res_aqi = client.get(
-            "/api/air-quality/current?lat=28.6139&lon=77.2090&city=New%20Delhi"
-        )
+        res_aqi = client.get("/api/air-quality/current?lat=28.6139&lon=77.2090&city=New%20Delhi")
         assert res_aqi.status_code == 200
         aqi_payload = res_aqi.json()
 
@@ -297,10 +293,7 @@ def test_e2e_judging_journey():
     assert "reply" in chat_data
     assert "structured_explanation" in chat_data
     # Confirms window advice warns against opening under high AQI
-    assert (
-        "closed" in chat_data["reply"].lower()
-        or "latched" in chat_data["reply"].lower()
-    )
+    assert "closed" in chat_data["reply"].lower() or "latched" in chat_data["reply"].lower()
 
     # 4. Impact Quantification
     res_impact = client.post(

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -75,12 +75,17 @@ def get_impact_summary(
 
 @router.get("/logs")
 def get_user_logs(
-    session_id: str = Depends(get_or_create_session_id), db: Session = Depends(get_db)
+    limit: int = Query(50, ge=1, le=100, description="Page limit"),
+    offset: int = Query(0, ge=0, description="Offset for pagination"),
+    session_id: str = Depends(get_or_create_session_id),
+    db: Session = Depends(get_db),
 ):
     logs = (
         db.query(ImpactLog)
         .filter(ImpactLog.user_id == session_id)
         .order_by(ImpactLog.created_at.desc())
+        .offset(offset)
+        .limit(limit)
         .all()
     )
     return {"logs": logs}

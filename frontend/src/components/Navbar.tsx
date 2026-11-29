@@ -11,6 +11,7 @@ import {
 import { AirQualityData, UserProfile } from '../types';
 import { CitySearchDropdown } from './navbar/CitySearchDropdown';
 import { NotificationsPopover } from './navbar/NotificationsPopover';
+import { getAqiBreakpoint } from '../constants/aqi';
 
 interface NavbarProps {
   airData: AirQualityData | null;
@@ -37,14 +38,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onToggleMobileMenu,
   onNavigateToLanding,
 }) => {
-  const getAqiColor = (aqi: number) => {
-    if (aqi <= 50) return 'bg-emerald-500 text-white';
-    if (aqi <= 100) return 'bg-amber-500 text-white';
-    if (aqi <= 150) return 'bg-orange-500 text-white';
-    if (aqi <= 200) return 'bg-red-500 text-white';
-    if (aqi <= 300) return 'bg-purple-600 text-white';
-    return 'bg-rose-950 text-white';
-  };
+  const getAqiColor = (aqi: number) => getAqiBreakpoint(aqi).badgeClass;
 
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">

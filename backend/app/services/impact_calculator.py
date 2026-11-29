@@ -70,9 +70,7 @@ def calculate_environmental_impact(
 
     weekly_fuel_saved = fuel_saved_per_trip * trips_per_week
     yearly_fuel_saved = weekly_fuel_saved * 52
-    yearly_fuel_money_saved = (
-        yearly_fuel_saved * EMISSION_FACTORS["average_fuel_cost_per_liter"]
-    )
+    yearly_fuel_money_saved = yearly_fuel_saved * EMISSION_FACTORS["average_fuel_cost_per_liter"]
 
     # Electricity savings
     monthly_electricity_co2 = (

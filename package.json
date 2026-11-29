@@ -4,8 +4,15 @@
   "private": true,
   "description": "GenAI-Powered Smart Air Quality & Pollution Assistant",
   "scripts": {
-    "lint": "npm run lint --prefix frontend",
-    "test": "npm test --prefix frontend",
-    "build": "npm run build --prefix frontend"
+    "lint": "npm run lint --prefix frontend && python -m ruff check backend",
+    "lint:frontend": "npm run lint --prefix frontend",
+    "lint:backend": "python -m ruff check backend",
+    "format:backend": "python -m ruff format backend",
+    "test": "npm test --prefix frontend && python -m pytest backend/tests",
+    "test:frontend": "npm test --prefix frontend",
+    "test:backend": "python -m pytest --cov=backend/app --cov-report=term-missing --cov-fail-under=75 backend/tests",
+    "migrate:backend": "cd backend && alembic upgrade head",
+    "build": "npm run build --prefix frontend",
+    "setup:backend": "pip install -r backend/requirements.txt"
   }
 }

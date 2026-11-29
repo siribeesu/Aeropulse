@@ -82,9 +82,7 @@ def register_user(req: UserRegister, response: Response, db: Session = Depends(g
 @router.post("/login", response_model=AuthResponse)
 def login_user(req: UserLogin, response: Response, db: Session = Depends(get_db)):
     email_clean = req.email.strip().lower()
-    user = (
-        db.query(User).filter(User.email == email_clean, User.is_active).first()
-    )
+    user = db.query(User).filter(User.email == email_clean, User.is_active).first()
 
     if not user or not verify_password(req.password, user.hashed_password):
         raise HTTPException(
@@ -93,14 +91,10 @@ def login_user(req: UserLogin, response: Response, db: Session = Depends(get_db)
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    token = create_access_token(
-        {"sub": user.id, "email": user.email, "role": user.role}
-    )
+    token = create_access_token({"sub": user.id, "email": user.email, "role": user.role})
     _set_auth_cookie(response, token)
 
-    return AuthResponse(
-        access_token=token, token_type="bearer", user=UserOut.model_validate(user)
-    )
+    return AuthResponse(access_token=token, token_type="bearer", user=UserOut.model_validate(user))
 
 
 @router.post("/logout")
