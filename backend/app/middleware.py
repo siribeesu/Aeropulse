@@ -115,8 +115,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 )
             _RATE_LIMIT_STORE[client_ip] = (count + 1, reset_time)
 
-        response = await call_next(request)
-        return response
+        return await call_next(request)
 
 
 class RequestTimingMiddleware(BaseHTTPMiddleware):

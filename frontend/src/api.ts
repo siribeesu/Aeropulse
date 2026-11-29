@@ -11,7 +11,10 @@ import {
   ImpactLogItem,
   CommunityChallenge,
   CommunityReport,
-  CommunityArticle
+  CommunityArticle,
+  CitySearchResult,
+  CADRCalculationResult,
+  ImpactCalculationResult
 } from './types';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL
@@ -83,14 +86,16 @@ export const api = {
     }
   },
 
-  async searchCities(q: string) {
+  async searchCities(q: string): Promise<CitySearchResult[]> {
     const res = await apiClient.get('/air-quality/search', {
       params: { q }
     });
     return res.data.results;
   },
 
-  async compareLocations(cities: Array<{ name: string; latitude: number; longitude: number }>) {
+  async compareLocations(
+    cities: Array<{ name: string; latitude: number; longitude: number }>
+  ): Promise<AirQualityData[]> {
     const res = await apiClient.post('/air-quality/compare', {
       cities
     });
@@ -140,7 +145,12 @@ export const api = {
     return res.data;
   },
 
-  async calculatePurifierCADR(roomLengthFt: number, roomWidthFt: number, ceilingHeightFt: number = 8, desiredAch: number = 4) {
+  async calculatePurifierCADR(
+    roomLengthFt: number,
+    roomWidthFt: number,
+    ceilingHeightFt: number = 8,
+    desiredAch: number = 4
+  ): Promise<CADRCalculationResult> {
     const res = await apiClient.post('/indoor/purifier-cadr-calculator', {
       room_length_ft: roomLengthFt,
       room_width_ft: roomWidthFt,
@@ -166,7 +176,7 @@ export const api = {
     baseline_mode?: string;
     new_mode?: string;
     electricity_kwh_reduced_monthly?: number;
-  }) {
+  }): Promise<ImpactCalculationResult> {
     const res = await apiClient.post('/impact/calculate', params);
     return res.data;
   },

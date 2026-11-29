@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, MapPin, Crosshair } from 'lucide-react';
 import { api } from '../../api';
+import { CitySearchResult } from '../../types';
 
 interface CitySearchDropdownProps {
   onSelectCity: (city: string, lat: number, lon: number) => void;
@@ -8,7 +9,7 @@ interface CitySearchDropdownProps {
 
 export const CitySearchDropdown: React.FC<CitySearchDropdownProps> = ({ onSelectCity }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchResults, setSearchResults] = useState<CitySearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
   const [geoLocating, setGeoLocating] = useState(false);

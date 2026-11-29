@@ -52,7 +52,7 @@ SUSTAINABLE_PRACTICES = [
         "category": "Home Energy",
         "title": "Thermal Draft Exclusion & 1°C Thermostat Optimization",
         "description": "Insulate drafty door undersides, seal window sashes, and lower heating setpoints by 1°C in winter (or raise 1°C in summer).",
-        "impact_benefit": "Cuts residential heating electricity or gas combustion by 7–10%, lowering thermal power station emissions.",
+        "impact_benefit": "Cuts residential heating electricity or gas combustion by 7-10%, lowering thermal power station emissions.",
         "co2_avoided_kg_annual": 160.0,
         "fuel_saved_liters_annual": 0.0,
         "budget_level": "Low-Budget",

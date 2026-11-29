@@ -48,10 +48,9 @@ def create_access_token(
 def decode_access_token(token: str) -> dict[str, Any] | None:
     """Decode and validate a JWT access token."""
     try:
-        payload = jwt.decode(
+        return jwt.decode(
             token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM]
         )
-        return payload
     except (jwt.PyJWTError, Exception):
         return None
 
@@ -87,8 +86,7 @@ def get_current_user_optional(
     if not user_id:
         return None
 
-    user = db.query(User).filter(User.id == user_id, User.is_active).first()
-    return user
+    return db.query(User).filter(User.id == user_id, User.is_active).first()
 
 
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:

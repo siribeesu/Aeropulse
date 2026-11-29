@@ -445,13 +445,12 @@ def get_report_audit_logs(
     db: Session = Depends(get_db),
 ):
     """Retrieve full moderation audit history for an incident report."""
-    logs = (
+    return (
         db.query(ReportAuditLog)
         .filter(ReportAuditLog.report_id == report_id)
         .order_by(ReportAuditLog.created_at.desc())
         .all()
     )
-    return logs
 
 
 @router.delete("/reports/{report_id}")

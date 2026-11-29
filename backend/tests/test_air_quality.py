@@ -6,27 +6,27 @@ from app.services.air_quality import _CACHE, categorize_aqi, fetch_real_air_qual
 
 def test_categorize_aqi_boundaries():
     """Verify EPA AQI scale categories and color mappings across all 6 tiers."""
-    cat, desc, color = categorize_aqi(25)
+    cat, _, color = categorize_aqi(25)
     assert cat == "Good"
     assert color == "#10b981"
 
-    cat, desc, color = categorize_aqi(75)
+    cat, _, color = categorize_aqi(75)
     assert cat == "Moderate"
     assert color == "#eab308"
 
-    cat, desc, color = categorize_aqi(125)
+    cat, _, color = categorize_aqi(125)
     assert "Sensitive" in cat
     assert color == "#f97316"
 
-    cat, desc, color = categorize_aqi(175)
+    cat, _, color = categorize_aqi(175)
     assert "Unhealthy" in cat
     assert color == "#ef4444"
 
-    cat, desc, color = categorize_aqi(250)
+    cat, _, color = categorize_aqi(250)
     assert cat == "Very Poor"
     assert color == "#a855f7"
 
-    cat, desc, color = categorize_aqi(380)
+    cat, _, color = categorize_aqi(380)
     assert "Hazardous" in cat
     assert color == "#881337"
 

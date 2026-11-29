@@ -23,8 +23,7 @@ async def get_current_air_quality(
     city: str = Query("New Delhi", description="City Name"),
 ):
     try:
-        data = await fetch_real_air_quality(lat=lat, lon=lon, city_name=city)
-        return data
+        return await fetch_real_air_quality(lat=lat, lon=lon, city_name=city)
     except Exception as e:
         raise HTTPException(
             status_code=500, detail=f"Failed to fetch air quality: {e!s}"

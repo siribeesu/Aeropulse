@@ -74,8 +74,7 @@ async def fetch_real_air_quality(
 
     if existing_future is not None:
         try:
-            res = await existing_future
-            return res
+            return await existing_future
         except Exception:
             pass
 
@@ -202,7 +201,7 @@ async def fetch_real_air_quality(
     if not aqi_us:
         aqi_us = int(min(500, max(15, pm2_5 * 2.2)))
 
-    category, health_text, color = categorize_aqi(aqi_us)
+    category, health_text, _ = categorize_aqi(aqi_us)
 
     # Dominant pollutant calculation
     primary_pollutant = "PM2.5"

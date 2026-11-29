@@ -7,8 +7,6 @@ logger = logging.getLogger("aeropulse.circuit_breaker")
 class CircuitBreakerOpenException(Exception):
     """Raised when an external service circuit is tripped."""
 
-    pass
-
 
 class CircuitBreaker:
     def __init__(

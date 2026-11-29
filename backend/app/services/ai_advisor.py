@@ -1,12 +1,15 @@
 import asyncio
 import hashlib
 import json
+import logging
 import re
 import time
 from datetime import datetime
 from typing import Any
 
 from ..config import settings
+
+logger = logging.getLogger("aeropulse.ai_advisor")
 
 # Attempt to configure google-generativeai if key available
 try:
@@ -160,7 +163,7 @@ async def generate_ai_chat_response(
         except Exception as e:
             # If Gemini fails (e.g. quota, timeout or network), fall through to rule-grounded scientific engine
             _AI_STATS["fallback_calls"] += 1
-            print(f"[AI Advisor] Gemini API call fallback triggered: {e}")
+            logger.warning("[AI Advisor] Gemini API call fallback triggered: %s", e)
 
     # Built-in High Precision Contextual Environmental AI Engine
     _AI_STATS["fallback_calls"] += 1
@@ -224,7 +227,7 @@ Current Real-Time Conditions:
 - NOTE: DO NOT fabricate or hallucinate specific AQI/PM2.5 numerical readings. Explicitly acknowledge the telemetry gap and provide evidence-grounded precautionary guidance based on seasonal winter smog patterns and WHO baseline standards.
 """
 
-    context_str = f"""
+    return f"""
 {telemetry_block}
 
 User Profile & Household Context:
@@ -240,7 +243,6 @@ User Query:
 
 Respond with personalized, actionable advice using the 5-point structure followed by 3 suggested follow-up questions.
 """
-    return context_str
 
 
 def _clean_response_text(text: str) -> str:
@@ -389,8 +391,8 @@ def _generate_expert_contextual_response(
         elif aqi and aqi > 100:
             situation = build_situation_text("moderate")
             risk = f"Moderate particulate concentration. While fit adults may only notice mild throat irritation, sensitive household members ({vulnerable}) face elevated airway hyper-reactivity."
-            action = "Reschedule outdoor cardio to mid-afternoon (13:00–16:00) when solar warming creates thermal convection and lifts surface pollution. Avoid routes directly parallel to multi-lane highways."
-            benefit = "Reduces direct particulate intake by ~35%–45% compared to early morning boundary-layer inversion hours."
+            action = "Reschedule outdoor cardio to mid-afternoon (13:00-16:00) when solar warming creates thermal convection and lifts surface pollution. Avoid routes directly parallel to multi-lane highways."
+            benefit = "Reduces direct particulate intake by ~35%-45% compared to early morning boundary-layer inversion hours."
             impact = "Choosing pedestrian green corridors away from arterial roads cuts personal exposure and avoids automobile trips."
         else:
             situation = build_situation_text("good")
@@ -412,7 +414,7 @@ def _generate_expert_contextual_response(
                 "3. For indoor CO2 buildup, perform a brief, controlled 5-minute cross-crack at mid-day (14:00) while operating the purifier on high."
             )
             benefit = "Maintains indoor PM2.5 levels below 15 µg/m³ (WHO 24-hr guideline), safeguarding sleeping and family areas."
-            impact = "Proper weather-stripping and sealed windows also conserve household heating energy by 10%–15% in winter."
+            impact = "Proper weather-stripping and sealed windows also conserve household heating energy by 10%-15% in winter."
         else:
             situation = build_situation_text("good")
             risk = "Prolonged home confinement without ventilation allows indoor CO2 (>1000 ppm), humidity, and domestic VOCs from cleaning agents and cooking to accumulate."

@@ -212,3 +212,38 @@ export interface CommunityArticle {
   summary: string;
   action_takeaway: string;
 }
+
+export interface CitySearchResult {
+  name: string;
+  latitude: number;
+  longitude: number;
+  country?: string;
+  admin1?: string;
+}
+
+export interface CADRCalculationResult {
+  room_volume_cu_ft: number;
+  ach_target: number;
+  recommended_cadr_cfm: number;
+  recommended_cadr_m3h: number;
+  guidance: string;
+}
+
+export interface LocationComparisonItem {
+  city: string;
+  latitude: number;
+  longitude: number;
+  aqi_us: number;
+  aqi_category: string;
+  pm2_5: number;
+  temperature: number;
+  primary_pollutant: string;
+}
+
+export interface ImpactCalculationResult {
+  co2_avoided_kg_annual: number;
+  fuel_saved_liters_annual: number;
+  money_saved_usd_annual: number;
+  tree_absorption_days_equivalent: number;
+  formula_basis: string;
+}
