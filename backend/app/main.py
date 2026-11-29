@@ -38,8 +38,9 @@ logger = logging.getLogger("aeropulse")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: Ensure database schema and migrations are synchronized
+    # Startup: Validate production configuration invariants
     logger.info("Starting AeroPulse Clean-Air Platform...")
+    settings.validate_production_config()
     try:
         if settings.ENVIRONMENT == "production" and (
             "change_in_production" in settings.JWT_SECRET_KEY

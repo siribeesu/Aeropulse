@@ -1,6 +1,6 @@
 import re
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
@@ -309,6 +309,21 @@ def create_report(
     # 4. End-to-end privacy fuzzing: round to 2 decimal places (~1.1 km area blur)
     fuzzed_lat = round(req.latitude, 2)
     fuzzed_lon = round(req.longitude, 2)
+
+    # 5. Idempotency guard: prevent duplicate submission within 60s
+    recent_dup = (
+        db.query(CommunityReport)
+        .filter(
+            CommunityReport.user_id == session_id,
+            CommunityReport.incident_type == req.incident_type,
+            CommunityReport.latitude == fuzzed_lat,
+            CommunityReport.longitude == fuzzed_lon,
+            CommunityReport.created_at >= datetime.utcnow() - timedelta(seconds=60),
+        )
+        .first()
+    )
+    if recent_dup:
+        return recent_dup
 
     # Save incident report
     report = CommunityReport(

@@ -1,5 +1,7 @@
 from unittest.mock import AsyncMock, patch
 
+import pytest
+from app.config import Settings
 from app.main import app
 from fastapi.testclient import TestClient
 
@@ -123,3 +125,79 @@ def test_pagination_on_reports_and_impact():
     logs_res = client.get("/api/impact/logs?limit=5&offset=0")
     assert logs_res.status_code == 200
     assert "logs" in logs_res.json()
+
+
+def test_user_data_export_and_deletion_gdpr():
+    """Verify GDPR data portability export and permanent erasure deletion."""
+    user_headers = {"X-Session-ID": "test_gdpr_user_unique_1"}
+
+    # Save a profile
+    client.put(
+        "/api/user/profile",
+        json={"name": "Alex", "city": "London", "occupation": "Software Engineer"},
+        headers=user_headers,
+    )
+
+    # Log an action
+    client.post(
+        "/api/impact/logs",
+        json={
+            "action_type": "transit_shift",
+            "distance_km": 10,
+            "baseline_mode": "Petrol Car",
+            "new_mode": "Metro / Train",
+        },
+        headers=user_headers,
+    )
+
+    # Export user data
+    export_res = client.get("/api/user/data-export", headers=user_headers)
+    assert export_res.status_code == 200
+    exp_data = export_res.json()
+    assert exp_data["export_metadata"]["session_id"] == "test_gdpr_user_unique_1"
+    assert exp_data["profile"]["name"] == "Alex"
+    assert len(exp_data["impact_logs"]) >= 1
+
+    # Delete user data
+    del_res = client.delete("/api/user/data", headers=user_headers)
+    assert del_res.status_code == 200
+    assert del_res.json()["status"] == "purged"
+
+    # Subsequent export has empty impact logs
+    post_del = client.get("/api/user/data-export", headers=user_headers)
+    assert post_del.status_code == 200
+    assert len(post_del.json()["impact_logs"]) == 0
+
+
+def test_idempotency_duplicate_prevention():
+    """Verify rapid repeated submissions return existing record without creating duplicate."""
+    dup_headers = {"X-Session-ID": "idempotency_test_user_88"}
+
+    log_payload = {
+        "action_type": "transit_shift",
+        "distance_km": 14,
+        "baseline_mode": "Petrol Car",
+        "new_mode": "Bicycle / Walk",
+    }
+
+    # First log creation
+    res1 = client.post("/api/impact/logs", json=log_payload, headers=dup_headers)
+    assert res1.status_code == 200
+    id1 = res1.json()["id"]
+
+    # Second immediate duplicate submission returns identical log id
+    res2 = client.post("/api/impact/logs", json=log_payload, headers=dup_headers)
+    assert res2.status_code == 200
+    id2 = res2.json()["id"]
+    assert id1 == id2
+
+
+def test_production_config_validation():
+    """Verify Settings.validate_production_config rejects insecure settings in production."""
+    test_settings = Settings()
+    test_settings.ENVIRONMENT = "production"
+
+    # With insecure default JWT key and testing simulated as false
+    test_settings.JWT_SECRET_KEY = "aeropulse_super_secret_jwt_key_for_signing_tokens_2026"
+    with patch("sys.modules", {}), pytest.raises(ValueError, match="CRITICAL SECURITY"):
+        test_settings.validate_production_config()

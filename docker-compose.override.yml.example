@@ -1,0 +1,13 @@
+# Optional Developer Override: Expose PostgreSQL and Redis to host machine
+# Usage: cp docker-compose.override.yml.example docker-compose.override.yml
+
+version: '3.8'
+
+services:
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  redis:
+    ports:
+      - "127.0.0.1:6379:6379"

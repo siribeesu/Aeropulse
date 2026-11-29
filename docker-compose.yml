@@ -6,15 +6,16 @@ services:
     container_name: aeropulse-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-aeropulse}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aeropulse_secure_db_pass_2026}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER environment variable must be set}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD environment variable must be set}
       POSTGRES_DB: ${POSTGRES_DB:-aeropulse_db}
-    ports:
-      - "5432:5432"
+    # Security: Database port is bound to internal network only; not exposed to public host
+    expose:
+      - "5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aeropulse} -d ${POSTGRES_DB:-aeropulse_db}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB:-aeropulse_db}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -25,15 +26,33 @@ services:
     image: redis:7-alpine
     container_name: aeropulse-redis
     restart: unless-stopped
-    ports:
-      - "6379:6379"
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD environment variable must be set}"]
+    # Security: Redis port is bound to internal network only; not exposed to public host
+    expose:
+      - "6379"
     volumes:
       - redisdata:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep PONG"]
       interval: 10s
       timeout: 3s
       retries: 3
+    networks:
+      - aeropulse-network
+
+  migration-runner:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: aeropulse-migrations
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    working_dir: /app/backend
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-aeropulse_db}
+    depends_on:
+      db:
+        condition: service_healthy
     networks:
       - aeropulse-network
 
@@ -49,19 +68,23 @@ services:
       - ENVIRONMENT=production
       - HOST=0.0.0.0
       - PORT=8000
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-aeropulse}:${POSTGRES_PASSWORD:-aeropulse_secure_db_pass_2026}@db:5432/${POSTGRES_DB:-aeropulse_db}
-      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-aeropulse_db}
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:?JWT_SECRET_KEY must be set in production}
       - DB_POOL_SIZE=15
       - DB_MAX_OVERFLOW=20
-      - RUN_MIGRATIONS_ON_STARTUP=true
+      - RUN_MIGRATIONS_ON_STARTUP=false
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - RATE_LIMIT_ENABLED=true
       - RATE_LIMIT_REQUESTS_PER_MINUTE=120
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost,http://localhost:80}
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migration-runner:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready')"]
       interval: 20s

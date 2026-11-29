@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
@@ -97,6 +97,22 @@ def create_impact_log(
     session_id: str = Depends(get_or_create_session_id),
     db: Session = Depends(get_db),
 ):
+    # Idempotency guard: prevent duplicate log creation within 30 seconds
+    recent_dup = (
+        db.query(ImpactLog)
+        .filter(
+            ImpactLog.user_id == session_id,
+            ImpactLog.action_type == item.action_type,
+            ImpactLog.distance_km == item.distance_km,
+            ImpactLog.baseline_mode == item.baseline_mode,
+            ImpactLog.new_mode == item.new_mode,
+            ImpactLog.created_at >= datetime.utcnow() - timedelta(seconds=30),
+        )
+        .first()
+    )
+    if recent_dup:
+        return recent_dup
+
     # Calculate savings for this specific trip
     baseline_factor = EMISSION_FACTORS.get(item.baseline_mode, 0.192)
     new_factor = EMISSION_FACTORS.get(item.new_mode, 0.028)
