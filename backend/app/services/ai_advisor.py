@@ -99,7 +99,7 @@ async def generate_ai_chat_response(
         try:
             genai.configure(api_key=api_key)
             model = genai.GenerativeModel(
-                model_name="gemini-1.5-flash", system_instruction=SYSTEM_PROMPT
+                model_name=settings.GEMINI_MODEL, system_instruction=SYSTEM_PROMPT
             )
 
             # Format context string
@@ -147,7 +147,7 @@ async def generate_ai_chat_response(
                     ],
                     "timestamp": datetime.utcnow().isoformat() + "Z",
                     "confidence_score": 0.95,
-                    "model": "gemini-1.5-flash",
+                    "model": settings.GEMINI_MODEL,
                 },
             }
             _ADVICE_CACHE[cache_key] = (result, now + ADVICE_CACHE_TTL)
@@ -290,15 +290,15 @@ def _parse_structured_sections(text: str) -> dict[str, str]:
     )
 
     if sit_match:
-        sections["current_situation"] = sit_match.group(1).strip()
+        sections["current_situation"] = re.sub(r"[#*_\s]+$", "", sit_match.group(1)).strip()
     if risk_match:
-        sections["identified_risk"] = risk_match.group(1).strip()
+        sections["identified_risk"] = re.sub(r"[#*_\s]+$", "", risk_match.group(1)).strip()
     if act_match:
-        sections["recommended_action"] = act_match.group(1).strip()
+        sections["recommended_action"] = re.sub(r"[#*_\s]+$", "", act_match.group(1)).strip()
     if ben_match:
-        sections["expected_benefit"] = ben_match.group(1).strip()
+        sections["expected_benefit"] = re.sub(r"[#*_\s]+$", "", ben_match.group(1)).strip()
     if env_match:
-        sections["environmental_impact"] = env_match.group(1).strip()
+        sections["environmental_impact"] = re.sub(r"[#*_\s]+$", "", env_match.group(1)).strip()
 
     return sections
 

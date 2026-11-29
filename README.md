@@ -271,7 +271,7 @@ npm run build
 # Execute backend tests with coverage threshold enforcement
 python -m pytest --cov=backend/app --cov-report=term-missing --cov-fail-under=75 backend/tests -v
 ```
-*Current test suite: **41 automated tests**, exceeding **81% branch & statement coverage**.*
+*Current test suite: **56 automated tests**, exceeding **88% branch & statement coverage** (threshold strictly enforced at $\ge$75%).*
 *Coverage highlights:*
 - Real atmospheric ingestion, cache-stampede deduplication, and US EPA AQI breakpoints (`100%`).
 - In-memory and Redis-compatible LRU caching with rolling p50/p95/p99 latency tracking.
@@ -288,7 +288,7 @@ cd frontend
 # Run Vitest component & logic suites
 npm test
 ```
-*Current test suite: **19 automated tests across 8 test suites**.*
+*Current test suite: **22 automated tests across 9 test suites**.*
 *Coverage highlights:*
 - Clean Air Delivery Rate (CADR) room purifier sizing formulas.
 - Transit impact calculations, modal shift comparisons, and weekly trajectory charts.

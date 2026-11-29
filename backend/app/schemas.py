@@ -150,6 +150,7 @@ class CommunityReportCreate(BaseModel):
     severity: str = Field(default="Moderate", max_length=50)
     privacy_level: str = Field(default="Anonymous", max_length=50)
     image_url: str | None = Field(default="", max_length=500)
+    website_url_hp: str | None = Field(default="", max_length=200)
 
 
 class CommunityReportOut(CommunityReportCreate):

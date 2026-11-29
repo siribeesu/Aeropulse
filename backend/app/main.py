@@ -104,16 +104,24 @@ app.add_middleware(
     expose_headers=["X-Response-Time-Ms", "X-Session-ID", "X-Request-ID"],
 )
 
-# Standardized versioned API routing (/api)
-app.include_router(auth.router, prefix=settings.API_V1_STR)
-app.include_router(air_quality.router, prefix=settings.API_V1_STR)
-app.include_router(chat.router, prefix=settings.API_V1_STR)
-app.include_router(routine.router, prefix=settings.API_V1_STR)
-app.include_router(indoor.router, prefix=settings.API_V1_STR)
-app.include_router(sustainable.router, prefix=settings.API_V1_STR)
-app.include_router(impact.router, prefix=settings.API_V1_STR)
-app.include_router(community.router, prefix=settings.API_V1_STR)
-app.include_router(user.router, prefix=settings.API_V1_STR)
+# Canonical API versioned routing (/api/v1) with backward-compatible alias (/api)
+API_ROUTERS = [
+    auth.router,
+    air_quality.router,
+    chat.router,
+    routine.router,
+    indoor.router,
+    sustainable.router,
+    impact.router,
+    community.router,
+    user.router,
+]
+
+for router in API_ROUTERS:
+    # Primary canonical documented versioned contract (/api/v1)
+    app.include_router(router, prefix=settings.API_V1_STR)
+    # Backward-compatible alias (/api) excluded from public OpenAPI schema to avoid duplicate routes
+    app.include_router(router, prefix="/api", include_in_schema=False)
 
 
 # Global Exception Handlers (safe messages without path reflection or stack leakage)

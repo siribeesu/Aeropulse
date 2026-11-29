@@ -13,12 +13,13 @@ load_dotenv(BASE_DIR.parent / ".env")
 class Settings:
     PROJECT_NAME: str = "AeroPulse - Smart Air Quality & Pollution Assistant"
     VERSION: str = "1.0.0"
-    API_V1_STR: str = "/api"
+    API_V1_STR: str = "/api/v1"
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "production").lower()
     DEBUG: bool = ENVIRONMENT != "production"
 
     # AI Keys (Secure Server-Side Configuration)
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
+    GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-1.5-flash").strip()
 
     # Performance & Resilience Constants
     EXTERNAL_API_TIMEOUT_SECONDS: float = float(os.getenv("EXTERNAL_API_TIMEOUT_SECONDS", "8.0"))

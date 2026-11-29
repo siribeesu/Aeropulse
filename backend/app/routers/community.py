@@ -282,6 +282,13 @@ def create_report(
     session_id: str = Depends(get_or_create_session_id),
     db: Session = Depends(get_db),
 ):
+    # 0. Anti-bot honeypot validation
+    if req.website_url_hp:
+        raise HTTPException(
+            status_code=400,
+            detail="Automated bot submission detected via honeypot trap.",
+        )
+
     # 1. Geographic boundary & coordinate validation
     if not (-90.0 <= req.latitude <= 90.0 and -180.0 <= req.longitude <= 180.0):
         raise HTTPException(

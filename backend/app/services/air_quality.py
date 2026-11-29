@@ -387,6 +387,8 @@ async def fetch_real_air_quality(
         "safe_window_today": safe_window,
         "alerts": alerts,
         "source": "Open-Meteo Global Atmospheric Sensors",
+        "is_stale": False,
+        "data_provenance": "European CAMS & NOAA GFS Atmospheric Reanalysis via Open-Meteo API",
     }
 
     _TELEMETRY["upstream_requests"] += 1
@@ -512,4 +514,6 @@ def _generate_fallback_data(
             }
         ],
         "source": "AeroPulse Atmospheric Sensor Gateway (Resilience Mode)",
+        "is_stale": True,
+        "data_provenance": f"AeroPulse Deterministic Rule Fallback ({error_msg})",
     }
