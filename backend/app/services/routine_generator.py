@@ -1,16 +1,16 @@
-from typing import Dict, Any, List
 from datetime import datetime
+from typing import Any
+
 
 def generate_smart_daily_routine(
-    aqi_data: Dict[str, Any],
-    user_profile: Dict[str, Any]
-) -> Dict[str, Any]:
+    aqi_data: dict[str, Any], user_profile: dict[str, Any]
+) -> dict[str, Any]:
     city = aqi_data.get("city", "Your City")
     pollutants = aqi_data.get("pollutants", {})
     aqi = pollutants.get("aqi_us", 140)
     category = pollutants.get("aqi_category", "Poor / Unhealthy")
     pm25 = pollutants.get("pm2_5", 55.0)
-    
+
     occupation = user_profile.get("occupation", "Working Professional")
     transport = user_profile.get("transport_mode", "Petrol/Diesel Car")
     vulnerable = user_profile.get("vulnerable_members", "children,elderly")
@@ -27,7 +27,9 @@ def generate_smart_daily_routine(
             f"Run bedroom/living room air purifier on high speed for 30 minutes after waking."
         )
         morning_tier = "High Alert"
-        morning_eco = "Eliminate short vehicle cold-starts; batch morning travel if necessary."
+        morning_eco = (
+            "Eliminate short vehicle cold-starts; batch morning travel if necessary."
+        )
     elif aqi > 100:
         morning_title = "Cautious Morning Routine"
         morning_advisable = False
@@ -37,7 +39,9 @@ def generate_smart_daily_routine(
             f"should remain indoors. Wear an N95 mask if walking near main thoroughfares. Postpone window airing until solar heating picks up."
         )
         morning_tier = "Moderate Caution"
-        morning_eco = "Walk or cycle short neighborhood distances (< 1 km) instead of driving."
+        morning_eco = (
+            "Walk or cycle short neighborhood distances (< 1 km) instead of driving."
+        )
     else:
         morning_title = "Fresh Air Morning Recreation"
         morning_advisable = True
@@ -65,11 +69,13 @@ def generate_smart_daily_routine(
         afternoon_advisable = True
         afternoon_time = "12:00 - 16:00"
         afternoon_rec = (
-            f"Favorable atmospheric dispersion. Ideal time to run outdoor errands or take a post-lunch stroll. "
-            f"Natural cross-ventilation in home or workspace is safe."
+            "Favorable atmospheric dispersion. Ideal time to run outdoor errands or take a post-lunch stroll. "
+            "Natural cross-ventilation in home or workspace is safe."
         )
         afternoon_tier = "Safe"
-        afternoon_eco = "Maximize natural daylighting to reduce electric illumination consumption."
+        afternoon_eco = (
+            "Maximize natural daylighting to reduce electric illumination consumption."
+        )
 
     # Evening Logic
     if aqi > 180:
@@ -77,9 +83,9 @@ def generate_smart_daily_routine(
         evening_advisable = False
         evening_time = "17:30 - 20:30 (High Peak Smog)"
         evening_rec = (
-            f"Evening commute traffic and dropping temperatures recreate thermal inversion. Avoid outdoor parks or markets. "
-            f"When cooking dinner, operate the kitchen exhaust fan on maximum and use lids on pans to contain aerosolized cooking oils. "
-            f"Avoid burning decorative candles, incense sticks, or mosquito coils."
+            "Evening commute traffic and dropping temperatures recreate thermal inversion. Avoid outdoor parks or markets. "
+            "When cooking dinner, operate the kitchen exhaust fan on maximum and use lids on pans to contain aerosolized cooking oils. "
+            "Avoid burning decorative candles, incense sticks, or mosquito coils."
         )
         evening_tier = "High Alert"
         evening_eco = "Batch meal preparation and use induction or microwave to reduce open combustion."
@@ -98,11 +104,13 @@ def generate_smart_daily_routine(
         evening_advisable = True
         evening_time = "17:30 - 19:30"
         evening_rec = (
-            f"Clean ambient evening air. Suitable for family walks, children's outdoor playground time, and sports. "
-            f"Ensure balanced kitchen ventilation when preparing dinner."
+            "Clean ambient evening air. Suitable for family walks, children's outdoor playground time, and sports. "
+            "Ensure balanced kitchen ventilation when preparing dinner."
         )
         evening_tier = "Safe"
-        evening_eco = "Support local neighborhood shops on foot to cut motorized grocery trips."
+        evening_eco = (
+            "Support local neighborhood shops on foot to cut motorized grocery trips."
+        )
 
     # Night Logic
     night_title = "Restorative Bedroom Air & Allergen Shield"
@@ -110,15 +118,15 @@ def generate_smart_daily_routine(
     night_time = "21:30 - 06:00"
     if aqi > 150:
         night_rec = (
-            f"Nighttime temperature dips trap fine particles near ground level. Seal bedroom windows and use a draft-stopper under the door. "
-            f"Wipe hard bedroom surfaces with a damp microfiber cloth to pick up settled fine dust without sweeping it back into the air. "
-            f"Set your HEPA purifier on whisper/sleep mode 1-2 meters away from the bed headboard."
+            "Nighttime temperature dips trap fine particles near ground level. Seal bedroom windows and use a draft-stopper under the door. "
+            "Wipe hard bedroom surfaces with a damp microfiber cloth to pick up settled fine dust without sweeping it back into the air. "
+            "Set your HEPA purifier on whisper/sleep mode 1-2 meters away from the bed headboard."
         )
         night_tier = "High Indoor Filtration"
     else:
         night_rec = (
-            f"Ambient conditions are stable. Ensure bedroom temperature is between 18-21°C and humidity at 45-55% for optimal airway mucosal recovery. "
-            f"Run purifier on eco mode or keep a bedroom window cracked if outdoor AQI remains below 50."
+            "Ambient conditions are stable. Ensure bedroom temperature is between 18-21°C and humidity at 45-55% for optimal airway mucosal recovery. "
+            "Run purifier on eco mode or keep a bedroom window cracked if outdoor AQI remains below 50."
         )
         night_tier = "Standard Clean Sleeping"
     night_eco = "Enable sleep timers on air purifiers and climate control to prevent idle electrical draw."
@@ -127,7 +135,7 @@ def generate_smart_daily_routine(
     notes = [
         f"Customized for {occupation} residing in {city} with {budget} budget preference.",
         f"Vulnerable consideration applied: special caution for {vulnerable}.",
-        f"Current primary transport mode analyzed: {transport}."
+        f"Current primary transport mode analyzed: {transport}.",
     ]
 
     return {
@@ -141,7 +149,7 @@ def generate_smart_daily_routine(
             "outdoor_advisable": morning_advisable,
             "best_time": morning_time,
             "protection_tier": morning_tier,
-            "eco_tip": morning_eco
+            "eco_tip": morning_eco,
         },
         "afternoon": {
             "title": afternoon_title,
@@ -149,7 +157,7 @@ def generate_smart_daily_routine(
             "outdoor_advisable": afternoon_advisable,
             "best_time": afternoon_time,
             "protection_tier": afternoon_tier,
-            "eco_tip": afternoon_eco
+            "eco_tip": afternoon_eco,
         },
         "evening": {
             "title": evening_title,
@@ -157,7 +165,7 @@ def generate_smart_daily_routine(
             "outdoor_advisable": evening_advisable,
             "best_time": evening_time,
             "protection_tier": evening_tier,
-            "eco_tip": evening_eco
+            "eco_tip": evening_eco,
         },
         "night": {
             "title": night_title,
@@ -165,7 +173,7 @@ def generate_smart_daily_routine(
             "outdoor_advisable": night_advisable,
             "best_time": night_time,
             "protection_tier": night_tier,
-            "eco_tip": night_eco
+            "eco_tip": night_eco,
         },
-        "personalized_notes": notes
+        "personalized_notes": notes,
     }

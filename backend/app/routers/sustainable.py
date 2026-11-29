@@ -1,5 +1,4 @@
 from fastapi import APIRouter, Query
-from typing import List, Dict, Any
 
 router = APIRouter(prefix="/sustainable", tags=["Sustainable Living"])
 
@@ -13,7 +12,7 @@ SUSTAINABLE_PRACTICES = [
         "co2_avoided_kg_annual": 145.0,
         "fuel_saved_liters_annual": 65.0,
         "budget_level": "Free",
-        "difficulty": "Easy"
+        "difficulty": "Easy",
     },
     {
         "id": "sust-2",
@@ -24,7 +23,7 @@ SUSTAINABLE_PRACTICES = [
         "co2_avoided_kg_annual": 380.0,
         "fuel_saved_liters_annual": 160.0,
         "budget_level": "Cost-Saving (Saves Fuel)",
-        "difficulty": "Moderate"
+        "difficulty": "Moderate",
     },
     {
         "id": "sust-3",
@@ -35,7 +34,7 @@ SUSTAINABLE_PRACTICES = [
         "co2_avoided_kg_annual": 190.0,
         "fuel_saved_liters_annual": 0.0,
         "budget_level": "Low-Budget (~$35 induction plate)",
-        "difficulty": "Easy"
+        "difficulty": "Easy",
     },
     {
         "id": "sust-4",
@@ -46,7 +45,7 @@ SUSTAINABLE_PRACTICES = [
         "co2_avoided_kg_annual": 220.0,
         "fuel_saved_liters_annual": 0.0,
         "budget_level": "Free",
-        "difficulty": "Easy"
+        "difficulty": "Easy",
     },
     {
         "id": "sust-5",
@@ -57,7 +56,7 @@ SUSTAINABLE_PRACTICES = [
         "co2_avoided_kg_annual": 160.0,
         "fuel_saved_liters_annual": 0.0,
         "budget_level": "Low-Budget",
-        "difficulty": "Easy"
+        "difficulty": "Easy",
     },
     {
         "id": "sust-6",
@@ -68,14 +67,15 @@ SUSTAINABLE_PRACTICES = [
         "co2_avoided_kg_annual": 450.0,
         "fuel_saved_liters_annual": 195.0,
         "budget_level": "High Cost-Saving",
-        "difficulty": "Moderate"
-    }
+        "difficulty": "Moderate",
+    },
 ]
+
 
 @router.get("/recommendations")
 def get_recommendations(
     category: str = Query("All", description="Filter by category"),
-    budget: str = Query("All", description="Filter by budget")
+    budget: str = Query("All", description="Filter by budget"),
 ):
     results = SUSTAINABLE_PRACTICES
     if category != "All":

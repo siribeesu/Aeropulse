@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
+
 from ..database import get_db
 from ..models import UserProfile
 from ..schemas import ChatRequest, ChatResponse
@@ -8,11 +9,12 @@ from .user import get_or_create_session_id
 
 router = APIRouter(prefix="/chat", tags=["AI Assistant"])
 
+
 @router.post("/message", response_model=ChatResponse)
 async def chat_with_assistant(
     req: ChatRequest,
     session_id: str = Depends(get_or_create_session_id),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     # Retrieve user profile scoped strictly to this user's isolated session
     user = db.query(UserProfile).filter(UserProfile.id == session_id).first()
@@ -26,16 +28,16 @@ async def chat_with_assistant(
             "household_type": user.household_type,
             "budget_preference": user.budget_preference,
             "vulnerable_members": user.vulnerable_members,
-            "main_concerns": user.main_concerns
+            "main_concerns": user.main_concerns,
         }
 
     history_dicts = [h.dict() for h in (req.conversation_history or [])]
-    
+
     response = await generate_ai_chat_response(
         user_message=req.message,
         conversation_history=history_dicts,
         aqi_context=req.aqi_context,
-        user_profile=user_dict
+        user_profile=user_dict,
     )
-    
+
     return ChatResponse(**response)

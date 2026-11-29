@@ -1,14 +1,19 @@
 from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import List, Dict, Any
+
 from ..database import get_db
 from ..models import ImpactLog
 from ..schemas import ImpactCalculateRequest, ImpactCalculationResult, ImpactLogCreate
-from ..services.impact_calculator import calculate_environmental_impact, EMISSION_FACTORS
+from ..services.impact_calculator import (
+    EMISSION_FACTORS,
+    calculate_environmental_impact,
+)
 from .user import get_or_create_session_id
 
 router = APIRouter(prefix="/impact", tags=["Environmental Impact Tracker"])
+
 
 @router.post("/calculate", response_model=ImpactCalculationResult)
 def calculate_impact(req: ImpactCalculateRequest):
@@ -18,22 +23,22 @@ def calculate_impact(req: ImpactCalculateRequest):
         trips_per_week=req.trips_per_week or 5,
         baseline_mode=req.baseline_mode or "Petrol Car",
         new_mode=req.new_mode or "Metro / Train",
-        electricity_kwh_reduced_monthly=req.electricity_kwh_reduced_monthly or 0.0
+        electricity_kwh_reduced_monthly=req.electricity_kwh_reduced_monthly or 0.0,
     )
     return ImpactCalculationResult(**result)
 
+
 @router.get("/summary")
 def get_impact_summary(
-    session_id: str = Depends(get_or_create_session_id),
-    db: Session = Depends(get_db)
+    session_id: str = Depends(get_or_create_session_id), db: Session = Depends(get_db)
 ):
     logs = db.query(ImpactLog).filter(ImpactLog.user_id == session_id).all()
-    
+
     total_co2 = sum(log.co2_avoided_kg for log in logs)
     total_fuel = sum(log.fuel_saved_liters for log in logs)
     total_money = sum(log.money_saved for log in logs)
     total_dist = sum(log.distance_km for log in logs)
-    
+
     # Weekly progress data for charts (last 7 days or sample aggregation)
     daily_chart = [
         {"day": "Mon", "co2_saved": 2.4, "distance": 12.0},
@@ -42,9 +47,9 @@ def get_impact_summary(
         {"day": "Thu", "co2_saved": 4.1, "distance": 22.0},
         {"day": "Fri", "co2_saved": 3.2, "distance": 15.0},
         {"day": "Sat", "co2_saved": 0.8, "distance": 4.0},
-        {"day": "Sun", "co2_saved": 1.2, "distance": 6.0}
+        {"day": "Sun", "co2_saved": 1.2, "distance": 6.0},
     ]
-    
+
     # If user has logged entries, add to summary
     if total_co2 > 0:
         base_score = min(100, 50 + int(total_co2 * 2))
@@ -64,30 +69,40 @@ def get_impact_summary(
         "personal_sustainability_score": base_score,
         "trees_equivalent": round(total_co2 / 21.8, 1),
         "weekly_chart": daily_chart,
-        "logs_count": len(logs)
+        "logs_count": len(logs),
     }
+
 
 @router.get("/logs")
 def get_user_logs(
-    session_id: str = Depends(get_or_create_session_id),
-    db: Session = Depends(get_db)
+    session_id: str = Depends(get_or_create_session_id), db: Session = Depends(get_db)
 ):
-    logs = db.query(ImpactLog).filter(ImpactLog.user_id == session_id).order_by(ImpactLog.created_at.desc()).all()
+    logs = (
+        db.query(ImpactLog)
+        .filter(ImpactLog.user_id == session_id)
+        .order_by(ImpactLog.created_at.desc())
+        .all()
+    )
     return {"logs": logs}
+
 
 @router.post("/logs")
 def create_impact_log(
     item: ImpactLogCreate,
     session_id: str = Depends(get_or_create_session_id),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     # Calculate savings for this specific trip
     baseline_factor = EMISSION_FACTORS.get(item.baseline_mode, 0.192)
     new_factor = EMISSION_FACTORS.get(item.new_mode, 0.028)
     delta_factor = max(0.0, baseline_factor - new_factor)
-    
+
     co2_avoided = item.distance_km * delta_factor
-    fuel_saved = (item.distance_km * 0.08) if "Car" in item.baseline_mode or "Two-Wheeler" in item.baseline_mode else 0.0
+    fuel_saved = (
+        (item.distance_km * 0.08)
+        if "Car" in item.baseline_mode or "Two-Wheeler" in item.baseline_mode
+        else 0.0
+    )
     money_saved = fuel_saved * 1.25
 
     new_log = ImpactLog(
@@ -99,10 +114,32 @@ def create_impact_log(
         co2_avoided_kg=round(co2_avoided, 2),
         fuel_saved_liters=round(fuel_saved, 2),
         money_saved=round(money_saved, 2),
-        notes=item.notes or f"Shifted {item.distance_km}km from {item.baseline_mode} to {item.new_mode}",
-        date=datetime.utcnow().strftime("%Y-%m-%d")
+        notes=item.notes
+        or f"Shifted {item.distance_km}km from {item.baseline_mode} to {item.new_mode}",
+        date=datetime.utcnow().strftime("%Y-%m-%d"),
     )
     db.add(new_log)
     db.commit()
     db.refresh(new_log)
     return new_log
+
+
+@router.delete("/logs/{log_id}")
+def delete_impact_log(
+    log_id: int,
+    session_id: str = Depends(get_or_create_session_id),
+    db: Session = Depends(get_db),
+):
+    """Delete an impact log with strict owner authorization check."""
+    log = db.query(ImpactLog).filter(ImpactLog.id == log_id).first()
+    if not log:
+        raise HTTPException(status_code=404, detail="Impact log not found.")
+    if log.user_id != session_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Forbidden. You cannot delete another user's impact records.",
+        )
+
+    db.delete(log)
+    db.commit()
+    return {"status": "deleted", "id": log_id}

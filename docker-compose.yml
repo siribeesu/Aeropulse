@@ -1,6 +1,42 @@
 version: '3.8'
 
 services:
+  db:
+    image: postgres:16-alpine
+    container_name: aeropulse-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aeropulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aeropulse_secure_db_pass_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-aeropulse_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aeropulse} -d ${POSTGRES_DB:-aeropulse_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - aeropulse-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: aeropulse-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    networks:
+      - aeropulse-network
+
   backend:
     build:
       context: .
@@ -13,16 +49,22 @@ services:
       - ENVIRONMENT=production
       - HOST=0.0.0.0
       - PORT=8000
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-aeropulse}:${POSTGRES_PASSWORD:-aeropulse_secure_db_pass_2026}@db:5432/${POSTGRES_DB:-aeropulse_db}
+      - REDIS_URL=redis://redis:6379/0
+      - DB_POOL_SIZE=15
+      - DB_MAX_OVERFLOW=20
+      - RUN_MIGRATIONS_ON_STARTUP=true
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
-      - DATABASE_URL=sqlite:////app/data/aeropulse.db
       - RATE_LIMIT_ENABLED=true
       - RATE_LIMIT_REQUESTS_PER_MINUTE=120
-    volumes:
-      - aeropulse_data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
-      interval: 30s
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready')"]
+      interval: 20s
       timeout: 5s
       retries: 3
     networks:
@@ -43,7 +85,9 @@ services:
       - aeropulse-network
 
 volumes:
-  aeropulse_data:
+  pgdata:
+    driver: local
+  redisdata:
     driver: local
 
 networks:

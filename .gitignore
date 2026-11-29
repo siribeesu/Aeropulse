@@ -69,3 +69,6 @@ Thumbs.db
 
 # Temporary verification script
 test_verification.py
+.coverage
+.coverage.*
+htmlcov/

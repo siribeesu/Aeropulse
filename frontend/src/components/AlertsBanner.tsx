@@ -52,7 +52,7 @@ export const AlertsBanner: React.FC<AlertsBannerProps> = ({ alerts, onOpenAssist
   const Icon = style.icon;
 
   return (
-    <div className="w-full px-3 sm:px-5 lg:px-6 pt-3">
+    <div className="w-full px-3 sm:px-5 lg:px-6 pt-3" role="region" aria-label="Air Quality Advisory Banner">
       <div className={`p-4 rounded-2xl border transition shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${style.bg}`}>
         <div className="flex items-start gap-3 flex-1">
           <div className="p-2 rounded-xl bg-white shadow-xs shrink-0 mt-0.5 sm:mt-0">

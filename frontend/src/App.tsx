@@ -1,131 +1,74 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, Suspense } from 'react';
 import { Navbar } from './components/Navbar';
-import { Sidebar, NavTab } from './components/Sidebar';
+import { Sidebar } from './components/Sidebar';
 import { AlertsBanner } from './components/AlertsBanner';
 import { OnboardingModal } from './components/OnboardingModal';
 import { SettingsModal } from './components/SettingsModal';
 import { CompareModal } from './components/CompareModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
-
-// All views are bundled directly into the application to guarantee instant, 100% reliable tab switching with zero stale chunk 404 errors across deployments
 import { LandingPageView } from './views/LandingPageView';
-import { DashboardView } from './views/DashboardView';
-import { AIAssistantView } from './views/AIAssistantView';
-import { DailyPlannerView } from './views/DailyPlannerView';
-import { IndoorAirView } from './views/IndoorAirView';
-import { SustainableLivingView } from './views/SustainableLivingView';
-import { ImpactTrackerView } from './views/ImpactTrackerView';
-import { CommunityView } from './views/CommunityView';
 
-import { AirQualityData, UserProfile } from './types';
-import { api } from './api';
+import { AirProvider } from './context/AirContext';
+import { useAirContext } from './hooks/useAirContext';
 import { AlertCircle, Wind, CheckCircle2 } from 'lucide-react';
 
-export const App: React.FC = () => {
-  const [currentTab, setCurrentTab] = useState<NavTab>('landing');
-  const [airData, setAirData] = useState<AirQualityData | null>(null);
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+// Route-level code-splitting: Lazy load complex analytics, Recharts, and secondary views
+const DashboardView = React.lazy(() =>
+  import('./views/DashboardView').then((m) => ({ default: m.DashboardView }))
+);
+const AIAssistantView = React.lazy(() =>
+  import('./views/AIAssistantView').then((m) => ({ default: m.AIAssistantView }))
+);
+const DailyPlannerView = React.lazy(() =>
+  import('./views/DailyPlannerView').then((m) => ({ default: m.DailyPlannerView }))
+);
+const IndoorAirView = React.lazy(() =>
+  import('./views/IndoorAirView').then((m) => ({ default: m.IndoorAirView }))
+);
+const SustainableLivingView = React.lazy(() =>
+  import('./views/SustainableLivingView').then((m) => ({ default: m.SustainableLivingView }))
+);
+const ImpactTrackerView = React.lazy(() =>
+  import('./views/ImpactTrackerView').then((m) => ({ default: m.ImpactTrackerView }))
+);
+const CommunityView = React.lazy(() =>
+  import('./views/CommunityView').then((m) => ({ default: m.CommunityView }))
+);
 
-  // Modals & Drawers
+const ViewSuspenseFallback: React.FC = () => (
+  <div className="min-h-[450px] flex flex-col items-center justify-center p-8 text-center space-y-3">
+    <div className="w-10 h-10 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+    <p className="text-xs font-semibold text-slate-500">Loading atmospheric view module...</p>
+  </div>
+);
+
+const AppWorkspace: React.FC = () => {
+  const {
+    currentTab,
+    setCurrentTab,
+    airData,
+    userProfile,
+    loading,
+    error,
+    toastMessage,
+    loadAirQuality,
+    handleSelectCity,
+    handleSaveProfile,
+    refreshCurrentCity,
+    assistantPrompt,
+    openAssistantWithTopic,
+  } = useAirContext();
+
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showCompare, setShowCompare] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [assistantPrompt, setAssistantPrompt] = useState<string | undefined>(undefined);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
-  };
-
-  // 1. Load User Profile
-  const loadProfile = async () => {
-    try {
-      const profile = await api.getUserProfile();
-      setUserProfile(profile);
-      return profile;
-    } catch (e) {
-      console.warn("Could not load user profile, using defaults:", e);
-      return null;
-    }
-  };
-
-  // 2. Load Air Quality
-  const loadAirQuality = async (city: string, lat: number, lon: number) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await api.getCurrentAirQuality(lat, lon, city);
-      setAirData(data);
-      showToast(`Updated conditions for ${city}`);
-    } catch (err: any) {
-      if (err.message === 'CANCELED') {
-        return;
-      }
-      console.error("Failed to load air quality:", err);
-      setError("Unable to connect to air quality sensors. Please check your network or try another city.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Initial Boot & Stale Asset Preload Recovery
-  useEffect(() => {
-    const handlePreloadError = () => {
-      console.warn('Vite asset preload error detected, refreshing page...');
-      window.location.reload();
-    };
-    window.addEventListener('vite:preloadError', handlePreloadError);
-
-    const init = async () => {
-      const prof = await loadProfile();
-      const city = prof?.city || 'New Delhi';
-      const lat = prof?.latitude || 28.6139;
-      const lon = prof?.longitude || 77.2090;
-      await loadAirQuality(city, lat, lon);
-    };
-    init();
-
-    return () => {
-      window.removeEventListener('vite:preloadError', handlePreloadError);
-    };
-  }, []);
-
-  const handleSelectCity = (cityName: string, lat: number, lon: number) => {
-    loadAirQuality(cityName, lat, lon);
-    if (userProfile) {
-      api.saveUserProfile({ city: cityName, latitude: lat, longitude: lon });
-      setUserProfile(prev => prev ? { ...prev, city: cityName, latitude: lat, longitude: lon } : null);
-    }
-  };
-
-  const handleSaveProfile = async (updated: Partial<UserProfile>) => {
-    try {
-      const saved = await api.saveUserProfile(updated);
-      setUserProfile(saved);
-      showToast("Preferences saved successfully");
-      if (updated.city && (!airData || airData.city !== updated.city)) {
-        loadAirQuality(saved.city, saved.latitude, saved.longitude);
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleOpenAssistantWithTopic = (topic: string) => {
-    setAssistantPrompt(topic);
-    setCurrentTab('assistant');
-  };
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
-      
       {/* Accessibility: Skip to Main Content Link */}
-      <a 
-        href="#main-content" 
+      <a
+        href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-emerald-700 focus:text-white focus:rounded-xl focus:shadow-xl focus:font-bold focus:text-xs focus:ring-2 focus:ring-white"
       >
         Skip to main content
@@ -133,12 +76,18 @@ export const App: React.FC = () => {
 
       {/* Screen Reader Live Telemetry Status Region */}
       <div aria-live="polite" aria-atomic="true" className="sr-only">
-        {airData ? `Current air quality in ${airData.city}: US AQI ${airData.pollutants.aqi_us}, categorized as ${airData.pollutants.aqi_category}.` : 'Loading air quality data.'}
+        {airData
+          ? `Current air quality in ${airData.city}: US AQI ${airData.pollutants.aqi_us}, categorized as ${airData.pollutants.aqi_category}.`
+          : 'Loading air quality data.'}
       </div>
 
       {/* Toast Notification */}
       {toastMessage && (
-        <div role="status" aria-live="polite" className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 text-xs font-semibold animate-in slide-in-from-bottom-3 duration-200">
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 text-xs font-semibold animate-in slide-in-from-bottom-3 duration-200"
+        >
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
           <span>{toastMessage}</span>
         </div>
@@ -160,7 +109,7 @@ export const App: React.FC = () => {
             airData={airData}
             userProfile={userProfile}
             loading={loading}
-            onRefresh={() => airData && loadAirQuality(airData.city, airData.latitude, airData.longitude)}
+            onRefresh={refreshCurrentCity}
             onSelectCity={handleSelectCity}
             onOpenOnboarding={() => setShowOnboarding(true)}
             onOpenSettings={() => setShowSettings(true)}
@@ -173,13 +122,12 @@ export const App: React.FC = () => {
           {airData && (
             <AlertsBanner
               alerts={airData.alerts}
-              onOpenAssistantWithTopic={handleOpenAssistantWithTopic}
+              onOpenAssistantWithTopic={openAssistantWithTopic}
             />
           )}
 
           {/* Main Body with Sidebar + Active Content View */}
           <div className="w-full px-3 sm:px-5 lg:px-6 py-5 flex-1 flex gap-5">
-            
             {/* Navigation Sidebar */}
             <Sidebar
               currentTab={currentTab}
@@ -196,17 +144,18 @@ export const App: React.FC = () => {
               onOpenOnboarding={() => setShowOnboarding(true)}
             />
 
-            {/* Content Area wrapped in ErrorBoundary */}
+            {/* Content Area wrapped in ErrorBoundary & Suspense */}
             <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 focus:outline-none">
               <ErrorBoundary fallbackTitle="Could not render view">
-                
                 {loading && !airData && (
                   <div className="min-h-[500px] flex flex-col items-center justify-center p-8 text-center space-y-4">
                     <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shadow-sm animate-pulse">
                       <Wind className="w-8 h-8" />
                     </div>
                     <div>
-                      <h3 className="font-extrabold text-lg text-slate-800">Connecting to Atmospheric Sensors...</h3>
+                      <h3 className="font-extrabold text-lg text-slate-800">
+                        Connecting to Atmospheric Sensors...
+                      </h3>
                       <p className="text-xs text-slate-500 mt-1 max-w-sm">
                         Fetching live US AQI, PM2.5 concentrations, and meteorological dispersion data.
                       </p>
@@ -222,7 +171,7 @@ export const App: React.FC = () => {
                       <p className="text-xs text-rose-800 mt-1">{error}</p>
                     </div>
                     <button
-                      onClick={() => loadAirQuality('New Delhi', 28.6139, 77.2090)}
+                      onClick={() => loadAirQuality('New Delhi', 28.6139, 77.209)}
                       className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl shadow-xs transition"
                     >
                       Load Default Delhi Hub
@@ -231,12 +180,12 @@ export const App: React.FC = () => {
                 )}
 
                 {airData && (
-                  <>
+                  <Suspense fallback={<ViewSuspenseFallback />}>
                     {currentTab === 'dashboard' && (
                       <DashboardView
                         airData={airData}
                         userProfile={userProfile}
-                        onNavigateToAssistant={(topic) => handleOpenAssistantWithTopic(topic || '')}
+                        onNavigateToAssistant={(topic) => openAssistantWithTopic(topic || '')}
                         onNavigateToTab={setCurrentTab}
                         onSelectCity={handleSelectCity}
                       />
@@ -251,17 +200,10 @@ export const App: React.FC = () => {
                     )}
 
                     {currentTab === 'planner' && (
-                      <DailyPlannerView
-                        airData={airData}
-                        userProfile={userProfile}
-                      />
+                      <DailyPlannerView airData={airData} userProfile={userProfile} />
                     )}
 
-                    {currentTab === 'indoor' && (
-                      <IndoorAirView
-                        airData={airData}
-                      />
-                    )}
+                    {currentTab === 'indoor' && <IndoorAirView airData={airData} />}
 
                     {currentTab === 'sustainable' && (
                       <SustainableLivingView
@@ -270,20 +212,11 @@ export const App: React.FC = () => {
                       />
                     )}
 
-                    {currentTab === 'impact' && (
-                      <ImpactTrackerView
-                        userProfile={userProfile}
-                      />
-                    )}
+                    {currentTab === 'impact' && <ImpactTrackerView userProfile={userProfile} />}
 
-                    {currentTab === 'community' && (
-                      <CommunityView
-                        airData={airData}
-                      />
-                    )}
-                  </>
+                    {currentTab === 'community' && <CommunityView airData={airData} />}
+                  </Suspense>
                 )}
-
               </ErrorBoundary>
             </main>
           </div>
@@ -293,13 +226,16 @@ export const App: React.FC = () => {
             <div className="w-full px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
               <p>© 2026 AeroPulse Clean-Air Companion | Built with GenAI & Open Atmospheric Physics</p>
               <div className="flex items-center gap-4 text-[11px] text-slate-400">
-                <button onClick={() => setCurrentTab('landing')} className="hover:text-emerald-700 underline">
+                <button
+                  onClick={() => setCurrentTab('landing')}
+                  className="hover:text-emerald-700 underline"
+                >
                   Back to Landing Page
                 </button>
                 <span>•</span>
                 <span>WHO Guidelines</span>
                 <span>•</span>
-                <span>US EPA Standards</span>
+                <span>US EPA AQI Standard</span>
               </div>
             </div>
           </footer>
@@ -322,13 +258,22 @@ export const App: React.FC = () => {
         onOpenOnboarding={() => setShowOnboarding(true)}
       />
 
-      <CompareModal
-        isOpen={showCompare}
-        onClose={() => setShowCompare(false)}
-        currentAirData={airData}
-      />
-
+      {airData && (
+        <CompareModal
+          isOpen={showCompare}
+          onClose={() => setShowCompare(false)}
+          currentAirData={airData}
+        />
+      )}
     </div>
+  );
+};
+
+export const App: React.FC = () => {
+  return (
+    <AirProvider>
+      <AppWorkspace />
+    </AirProvider>
   );
 };
 
